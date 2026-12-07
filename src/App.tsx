@@ -2,7 +2,18 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { ArrowDown, ArrowUp, CalendarDays, Check, MapPin, Share2, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  MapPin,
+  Share2,
+  Sparkles,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { weddingData } from './data/weddingData';
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion';
 import { SoundSceneKey, useAmbientAudio } from './hooks/useAmbientAudio';
@@ -10,6 +21,7 @@ import { SequenceStage } from './components/SequenceStage';
 import { CoupleStoryChapter } from './components/CoupleStoryChapter';
 import { PatolaWipeSection } from './components/PatolaWipeSection';
 import { ScheduleSection } from './components/ScheduleSection';
+import { QuickScheduleModal } from './components/QuickScheduleModal';
 
 const ThreadMotifCanvas = lazy(() =>
   import('./components/ThreadMotifCanvas').then((m) => ({ default: m.ThreadMotifCanvas }))
@@ -26,22 +38,20 @@ export default function App() {
   const scrollVelocityRef = useRef(0);
 
   const [ch01Progress, setCh01Progress] = useState(0);
-  const [ch01ManualProgress, setCh01ManualProgress] = useState<number | null>(null);
   const [ch03Progress, setCh03Progress] = useState(0);
   const [ch05Progress, setCh05Progress] = useState(0);
   const [ch07Progress, setCh07Progress] = useState(0);
   const [ch09Progress, setCh09Progress] = useState(0);
 
   const [isNocturnal, setIsNocturnal] = useState(false);
-  const [showBottomDock, setShowBottomDock] = useState(false);
   const [mountThreeLayer, setMountThreeLayer] = useState(false);
-  const [activeDock, setActiveDock] = useState<'story' | 'schedule' | 'venues'>('story');
+  const [quickModalOpen, setQuickModalOpen] = useState(false);
   const [audioScene, setAudioScene] = useState<SoundSceneKey>('kankotri');
   const [copiedInvite, setCopiedInvite] = useState(false);
 
   const { soundEnabled, toggleSound } = useAmbientAudio(audioScene);
 
-  // Defer loading Three.js chunk until after initial opening paint or first scroll
+  // Defer WebGL Three.js scene gently until after first paint
   useEffect(() => {
     let triggered = false;
     const enable = () => {
@@ -49,21 +59,12 @@ export default function App() {
       triggered = true;
       setMountThreeLayer(true);
     };
-    const id = window.setTimeout(enable, 850);
+    const id = window.setTimeout(enable, 650);
     window.addEventListener('scroll', enable, { once: true, passive: true });
     return () => {
       window.clearTimeout(id);
       window.removeEventListener('scroll', enable);
     };
-  }, []);
-
-  useEffect(() => {
-    const onScroll = () => {
-      setShowBottomDock(window.scrollY > 180);
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   // Unified Lenis + GSAP ScrollTrigger clock
@@ -74,9 +75,9 @@ export default function App() {
     }
 
     const lenis = new Lenis({
-      duration: 1.1,
+      duration: 1.15,
       smoothWheel: true,
-      syncTouch: false, // Preserve crisp native touch momentum & WhatsApp WebView scrolling
+      syncTouch: false,
       touchMultiplier: 1.0,
     });
     lenisRef.current = lenis;
@@ -101,8 +102,10 @@ export default function App() {
     };
   }, [reducedMotion]);
 
-  // Track active nocturnal/daylight mood, dock state, and ambient audio scene via ScrollTrigger
+  // Sync nocturnal palette & ambient audio tracks smoothly to pinned scroll chapters
   useEffect(() => {
+    const refreshId = window.setTimeout(() => ScrollTrigger.refresh(), 350);
+
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: '#top',
@@ -111,12 +114,10 @@ export default function App() {
         onEnter: () => {
           setIsNocturnal(false);
           setAudioScene('kankotri');
-          setActiveDock('story');
         },
         onEnterBack: () => {
           setIsNocturnal(false);
           setAudioScene('kankotri');
-          setActiveDock('story');
         },
       });
 
@@ -127,27 +128,27 @@ export default function App() {
         onEnter: () => {
           setIsNocturnal(false);
           setAudioScene('morning');
-          setActiveDock('story');
         },
         onEnterBack: () => {
           setIsNocturnal(false);
           setAudioScene('morning');
-          setActiveDock('story');
         },
       });
 
       ScrollTrigger.create({
-        trigger: '#courtyard-scene',
-        start: '45% center',
+        trigger: '#story',
+        start: 'top center',
         end: 'bottom center',
-        onEnter: () => {
-          setIsNocturnal(true);
-          setAudioScene('jaan');
-        },
-        onLeaveBack: () => {
-          setIsNocturnal(false);
-          setAudioScene('morning');
-        },
+        onEnter: () => setIsNocturnal(false),
+        onEnterBack: () => setIsNocturnal(false),
+      });
+
+      ScrollTrigger.create({
+        trigger: '#family-scene',
+        start: 'top center',
+        end: 'bottom center',
+        onEnter: () => setIsNocturnal(false),
+        onEnterBack: () => setIsNocturnal(false),
       });
 
       ScrollTrigger.create({
@@ -182,56 +183,59 @@ export default function App() {
         trigger: '#schedule',
         start: 'top center',
         end: 'bottom center',
-        onEnter: () => {
-          setIsNocturnal(false);
-          setActiveDock('schedule');
-        },
-        onEnterBack: () => {
-          setIsNocturnal(false);
-          setActiveDock('schedule');
-        },
-        onLeaveBack: () => {
-          setIsNocturnal(true);
-          setActiveDock('story');
-        },
+        onEnter: () => setIsNocturnal(false),
+        onEnterBack: () => setIsNocturnal(false),
+        onLeaveBack: () => setIsNocturnal(true),
       });
     });
 
-    return () => ctx.revert();
+    return () => {
+      window.clearTimeout(refreshId);
+      ctx.revert();
+    };
+  }, []);
+
+  const handleCourtyardProgress = useCallback((p: number) => {
+    setCh07Progress(p);
+    if (p >= 0.44) {
+      setIsNocturnal(true);
+      setAudioScene('jaan');
+    } else {
+      setIsNocturnal(false);
+      setAudioScene('morning');
+    }
   }, []);
 
   const scrollToTarget = useCallback(
-    (targetId: string, dockTab: 'story' | 'schedule' | 'venues') => {
-      setActiveDock(dockTab);
+    (targetId: string) => {
+      setQuickModalOpen(false);
       const el = document.getElementById(targetId);
       if (!el) return;
       if (lenisRef.current && !reducedMotion) {
-        lenisRef.current.scrollTo(el, { offset: -64, duration: 0.95 });
+        lenisRef.current.scrollTo(el, { offset: 0, duration: 1.05 });
       } else {
-        const y = el.getBoundingClientRect().top + window.scrollY - 64;
+        const y = el.getBoundingClientRect().top + window.scrollY;
         window.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
       }
     },
     [reducedMotion]
   );
 
+  // Tapping Open Invite glides smoothly down Ch.01's pinned runway so scroll & animation stay unified
   const handleOpenEnvelope = useCallback(() => {
+    const heroEl = document.getElementById('top');
+    if (!heroEl) return;
     if (reducedMotion) {
-      setCh01ManualProgress(1);
-      setCh01Progress(1);
+      scrollToTarget('ganesh-scene');
       return;
     }
-    const obj = { val: Math.max(ch01Progress, ch01ManualProgress ?? 0) };
-    gsap.to(obj, {
-      val: 1,
-      duration: 1.85,
-      ease: 'power2.inOut',
-      onUpdate: () => {
-        setCh01ManualProgress(obj.val);
-        setCh01Progress(obj.val);
-      },
-    });
-  }, [ch01ManualProgress, ch01Progress, reducedMotion]);
+    const unfoldTargetY = Math.round(window.innerHeight * 0.96);
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(unfoldTargetY, { duration: 1.7 });
+    } else {
+      window.scrollTo({ top: unfoldTargetY, behavior: 'smooth' });
+    }
+  }, [reducedMotion, scrollToTarget]);
 
   const handleShareInvite = async () => {
     const shareText = `${weddingData.brand.shreeGanesh}\n${weddingData.brand.kankotriLabel} — ${weddingData.couple.namesGu} (${weddingData.couple.namesEn})\n${weddingData.weddingDates.summaryEn} · ${weddingData.weddingDates.cityEn}`;
@@ -241,7 +245,7 @@ export default function App() {
         await navigator.share({ title: weddingData.brand.gujaratiTitle, text: shareText, url });
         return;
       } catch {
-        // User cancelled or share unsupported — fallback to copy
+        // Fallback to copy
       }
     }
     try {
@@ -249,15 +253,15 @@ export default function App() {
       setCopiedInvite(true);
       setTimeout(() => setCopiedInvite(false), 2400);
     } catch {
-      // Ignore if clipboard unavailable
+      // Ignore
     }
   };
 
-  const envelopeOpened = reducedMotion ? true : ch01Progress >= 0.7;
+  const envelopeOpened = reducedMotion ? true : ch01Progress >= 0.52;
 
   return (
     <>
-      {/* Deferred single purposeful Three.js motif layer with static SVG fallback */}
+      {/* 3D GLSL Bokeh & Braided Sacred Ribbon Layer */}
       {mountThreeLayer && (
         <Suspense fallback={null}>
           <ThreadMotifCanvas
@@ -269,13 +273,13 @@ export default function App() {
         </Suspense>
       )}
 
-      {/* Top sticky control pill — always accessible on WhatsApp mobile view */}
-      <header className={`top-pill-bar ${isNocturnal ? 'is-nocturnal' : ''}`}>
+      {/* Minimalist Top Crest Bar (zero clunky card box or bottom dock obstruction) */}
+      <header className={`top-crest-bar ${isNocturnal ? 'is-nocturnal' : ''}`}>
         <a
           href="#top"
           onClick={(e) => {
             e.preventDefault();
-            scrollToTarget('top', 'story');
+            scrollToTarget('top');
           }}
           style={{
             display: 'flex',
@@ -286,62 +290,61 @@ export default function App() {
             minWidth: 0,
           }}
         >
-          <span
-            className="gu-ui"
-            style={{
-              fontWeight: 700,
-              fontSize: 13.5,
-              whiteSpace: 'nowrap',
-            }}
-          >
+          <span className="gu-ui" style={{ fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap' }}>
             {weddingData.brand.gujaratiTitle}
           </span>
-          <span style={{ opacity: 0.45, fontSize: 12 }}>|</span>
-          <span style={{ fontSize: 11.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {weddingData.couple.namesEn}
+          <span style={{ opacity: 0.4, fontSize: 12 }}>·</span>
+          <span className="en-display" style={{ fontSize: 15, fontStyle: 'italic', whiteSpace: 'nowrap' }}>
+            M &amp; A
           </span>
         </a>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <button
             type="button"
             onClick={toggleSound}
             aria-label={soundEnabled ? 'Mute ambient sound' : 'Play ambient wedding sound'}
             title={soundEnabled ? 'Sound On' : 'Sound Off'}
-            className="pill-btn pill-btn-ghost"
-            style={{ padding: '7px 9px' }}
+            className="kankotri-icon-btn"
           >
             {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
           </button>
 
           <button
             type="button"
-            onClick={() => scrollToTarget('schedule', 'schedule')}
-            className="pill-btn pill-btn-primary"
+            onClick={() => setQuickModalOpen(true)}
+            className="kankotri-btn kankotri-btn-brass"
+            style={{ padding: '7px 13px', fontSize: 12 }}
           >
-            <CalendarDays size={13} />
+            <CalendarDays size={13} color={isNocturnal ? '#ffcf7d' : '#b83227'} />
             <span>કાર્યક્રમ જુઓ</span>
           </button>
         </div>
       </header>
 
+      <QuickScheduleModal
+        open={quickModalOpen}
+        onClose={() => setQuickModalOpen(false)}
+        onJumpToFullSchedule={() => scrollToTarget('schedule')}
+      />
+
       <main className="kankotri-shell">
-        {/* CHAPTER 01: Opening Kankotri Envelope */}
+        {/* CHAPTER 01: Pinned Opening Kankotri Unfold */}
         <SequenceStage
           id="top"
           seqName="ch01"
-          frameCount={18}
+          frameCount={28}
           posterSrc="/assets/posters/ch01_poster.webp"
           reducedEndPosterSrc="/assets/posters/ch01_end_poster.webp"
           posterAlt="Handcrafted ivory cotton-rag Gujarati wedding kankotri sealed with crimson wax and braided thread"
           eager
+          pinned
+          pinRunway="+=135%"
+          motionFinishAt={0.68}
           reducedMotion={reducedMotion}
-          scrollStart="top top"
-          scrollEnd="bottom 32%"
-          manualProgress={ch01ManualProgress}
           onProgressChange={setCh01Progress}
         >
-          {/* Top Opening Hero Header (clear of envelope center & lifted ribbon) */}
+          {/* Top Opening Hero Lockup */}
           <div
             className="scrim-top-light"
             style={{
@@ -349,15 +352,16 @@ export default function App() {
               top: 0,
               left: 0,
               right: 0,
-              padding: '66px 18px 24px',
+              zIndex: 8,
+              padding: '58px 20px 26px',
               textAlign: 'center',
               pointerEvents: 'none',
             }}
           >
-            <div className="gu-ui" style={{ fontSize: 12.5, fontWeight: 700, color: '#b83227', letterSpacing: '0.03em' }}>
+            <div className="gu-ui" style={{ fontSize: 12, fontWeight: 700, color: '#b83227', letterSpacing: '0.05em' }}>
               {weddingData.brand.shreeGanesh}
             </div>
-            <h1 className="gu-text" style={{ margin: '2px 0 0', fontSize: 28, color: '#182538', fontWeight: 700 }}>
+            <h1 className="gu-text" style={{ margin: '2px 0 0', fontSize: 31, color: '#182538', fontWeight: 700 }}>
               {weddingData.couple.namesGu}
             </h1>
             <div
@@ -366,26 +370,27 @@ export default function App() {
                 display: 'inline-block',
                 fontSize: 19,
                 fontStyle: 'italic',
-                color: '#6b4d20',
+                color: '#7d5b28',
                 marginTop: -2,
-                padding: '2px 12px',
+                padding: '1px 12px',
                 borderRadius: 999,
-                background: envelopeOpened ? 'rgba(247, 242, 231, 0.88)' : 'transparent',
-                transition: 'background-color 0.3s ease',
+                background: envelopeOpened ? 'rgba(247, 242, 231, 0.9)' : 'transparent',
+                transition: 'background-color 0.35s ease',
               }}
             >
               {weddingData.couple.namesEn} · {weddingData.weddingDates.summaryEn}
             </div>
           </div>
 
-          {/* Open Ivory Folio Inner Crest (visible once envelope unfolds via tap or scroll) */}
+          {/* Open Folio Inner Card Crest (appears once Patola flaps part open) */}
           <div
             style={{
               position: 'absolute',
               top: '37%',
-              left: '28.5%',
-              right: '28.5%',
+              left: '28%',
+              right: '28%',
               height: '26%',
+              zIndex: 8,
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -394,24 +399,28 @@ export default function App() {
               padding: 8,
               pointerEvents: 'none',
               opacity: envelopeOpened ? 1 : 0,
-              transform: envelopeOpened ? 'scale(1)' : 'scale(0.95)',
-              transition: 'opacity 0.45s ease, transform 0.45s ease',
+              transform: envelopeOpened ? 'scale(1)' : 'scale(0.94)',
+              transition: 'opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           >
             <div className="gu-ui" style={{ fontSize: 'clamp(9.5px, 2.7vw, 11px)', fontWeight: 700, color: '#b83227' }}>
               {weddingData.brand.kankotriLabel}
             </div>
-            <div style={{ width: 28, height: 1, background: '#b58a4a', margin: '4px auto' }} />
-            <div className="gu-text" style={{ fontSize: 'clamp(13.5px, 4vw, 16.5px)', fontWeight: 700, color: '#182538' }}>
+            <div className="editorial-rule" style={{ marginBlock: 4 }}>
+              <span className="editorial-diamond" style={{ width: 4, height: 4 }} />
+            </div>
+            <div className="gu-text" style={{ fontSize: 'clamp(14px, 4.1vw, 17px)', fontWeight: 700, color: '#182538' }}>
               {weddingData.couple.namesGu}
             </div>
-            <div style={{ fontSize: 'clamp(9px, 2.6vw, 10.5px)', fontWeight: 600, color: '#5a4e42', marginTop: 2 }}>
+            <div style={{ fontSize: 'clamp(9px, 2.5vw, 10.5px)', fontWeight: 600, color: '#5a4e42', marginTop: 2 }}>
               {weddingData.weddingDates.summaryGu}
             </div>
-            <div style={{ fontSize: 'clamp(8.5px, 2.4vw, 10px)', color: '#7d5b28', marginTop: 1 }}>{weddingData.weddingDates.cityEn}</div>
+            <div style={{ fontSize: 'clamp(8.5px, 2.3vw, 10px)', color: '#7d5b28', marginTop: 1 }}>
+              {weddingData.weddingDates.cityEn}
+            </div>
           </div>
 
-          {/* Bottom Action Tray — Complete Initial Screen + 1-Tap Schedule Shortcut */}
+          {/* Bottom Opening Action Cue */}
           <div
             className="scrim-bottom-light"
             style={{
@@ -419,7 +428,8 @@ export default function App() {
               bottom: 0,
               left: 0,
               right: 0,
-              padding: '34px 18px 22px',
+              zIndex: 8,
+              padding: '38px 18px max(22px, env(safe-area-inset-bottom))',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -432,73 +442,76 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleOpenEnvelope}
-                  className="pill-btn pill-btn-primary"
-                  style={{ padding: '10px 18px', fontSize: 13.5 }}
+                  className="kankotri-btn kankotri-btn-crimson"
+                  style={{ padding: '10px 18px', fontSize: 13 }}
                 >
-                  <Sparkles size={14} />
+                  <Sparkles size={13} />
                   <span>કંકોત્રી ખોલો · Open Invite</span>
                 </button>
               ) : (
                 <button
                   type="button"
-                  onClick={() => scrollToTarget('ganesh-scene', 'story')}
-                  className="pill-btn pill-btn-primary"
-                  style={{ padding: '10px 18px', fontSize: 13.5 }}
+                  onClick={() => scrollToTarget('ganesh-scene')}
+                  className="kankotri-btn kankotri-btn-crimson"
+                  style={{ padding: '10px 18px', fontSize: 13 }}
                 >
-                  <ArrowDown size={14} />
-                  <span>વાર્તા વાંચો · Scroll Story</span>
+                  <ArrowDown size={13} />
+                  <span>વાર્તા વાંચો · Continue</span>
                 </button>
               )}
 
               <button
                 type="button"
-                onClick={() => scrollToTarget('schedule', 'schedule')}
-                className="pill-btn"
-                style={{
-                  background: '#f7f2e7',
-                  color: '#182538',
-                  border: '1px solid rgba(181, 138, 74, 0.55)',
-                  padding: '10px 16px',
-                  fontSize: 13,
-                }}
+                onClick={() => scrollToTarget('schedule')}
+                className="kankotri-btn kankotri-btn-brass"
+                style={{ padding: '10px 16px', fontSize: 13 }}
               >
-                <CalendarDays size={14} color="#b83227" />
+                <CalendarDays size={13} color="#b83227" />
                 <span>કાર્યક્રમ જુઓ</span>
               </button>
             </div>
-            <p style={{ margin: 0, fontSize: 11.5, color: '#5a4e42' }}>
-              Scroll slowly to untie the thread · {weddingData.weddingDates.cityEn}
-            </p>
+
+            <div
+              className="scroll-cue-chevron"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#6b5b4b' }}
+            >
+              <span>Scroll gently to untie the thread · Surat</span>
+              <ChevronDown size={13} />
+            </div>
           </div>
         </SequenceStage>
 
-        {/* CHAPTER 02: Auspicious Ganesha Invocation */}
+        {/* CHAPTER 02: Auspicious Ganesha Invocation (Breathing Stationery Plate) */}
         <section
           id="ganesh-scene"
-          className="scene-stage"
+          className="pinned-stage edge-feather-light"
           aria-label="Shree Ganeshay Namah Invocation"
-          style={{ backgroundColor: '#efe9db' }}
+          style={{ backgroundColor: '#efe9db', height: reducedMotion ? 'auto' : '92svh' }}
         >
-          <img
-            src="/assets/static/ch02_ganesh.webp"
-            alt="Fine antique-gold line art of Lord Ganesha seated on a lotus over handmade cotton paper"
-            className="scene-poster"
-            loading="lazy"
-            decoding="async"
-          />
+          <div className="stage-frame-box">
+            <img
+              src="/assets/static/ch02_ganesh.webp"
+              alt="Fine antique-gold line art of Lord Ganesha seated on a lotus over handmade cotton paper"
+              className="scene-poster"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+
           <div
             style={{
               position: 'absolute',
               top: '10%',
               left: 20,
               right: 20,
+              zIndex: 8,
               textAlign: 'center',
             }}
           >
-            <div style={{ fontSize: 10.5, letterSpacing: '0.16em', color: '#7d5b28', fontWeight: 700, textTransform: 'uppercase' }}>
-              Chapter 02 · મંગલાચરણ
+            <div style={{ fontSize: 10, letterSpacing: '0.2em', color: '#7d5b28', fontWeight: 700, textTransform: 'uppercase' }}>
+              Chapter II · મંગલાચરણ
             </div>
-            <h2 className="gu-text" style={{ margin: '4px 0 0', fontSize: 24, color: '#b83227', fontWeight: 700 }}>
+            <h2 className="gu-text" style={{ margin: '4px 0 0', fontSize: 25, color: '#b83227', fontWeight: 700 }}>
               {weddingData.brand.shreeGanesh}
             </h2>
           </div>
@@ -506,9 +519,10 @@ export default function App() {
           <div
             style={{
               position: 'absolute',
-              bottom: '6%',
-              left: 22,
-              right: 22,
+              bottom: '8%',
+              left: 24,
+              right: 24,
+              zIndex: 8,
               textAlign: 'center',
             }}
           >
@@ -518,7 +532,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* CHAPTER 03: Two Kites, One Sky Over Surat */}
+        {/* CHAPTER 03: Pinned Two Kites Over Surat -> Vertical Thread Handoff */}
         <SequenceStage
           id="kites-scene"
           seqName="ch03"
@@ -526,48 +540,42 @@ export default function App() {
           posterSrc="/assets/posters/ch03_poster.webp"
           reducedEndPosterSrc="/assets/posters/ch03_end_poster.webp"
           posterAlt="Saffron and forest-teal kites drifting over historic Surat wooden rooftops until their strings braid into one thread"
+          pinned
+          pinRunway="+=135%"
+          motionFinishAt={0.78}
           reducedMotion={reducedMotion}
           onProgressChange={setCh03Progress}
         >
           <div
             style={{
               position: 'absolute',
-              top: '6%',
-              left: 18,
-              right: 18,
+              top: '8%',
+              left: 22,
+              right: 22,
+              zIndex: 8,
               textAlign: 'center',
               pointerEvents: 'none',
-              opacity: reducedMotion || ch03Progress > 0.3 ? 1 : 0.78,
-              transition: 'opacity 0.4s ease',
+              opacity: reducedMotion ? 1 : ch03Progress > 0.15 ? 1 : 0.72,
+              transform: reducedMotion ? 'none' : `translateY(${Math.max(0, (0.35 - ch03Progress) * 20)}px)`,
+              transition: 'opacity 0.35s ease',
             }}
           >
-            <div
-              style={{
-                display: 'inline-block',
-                background: 'rgba(247, 242, 231, 0.78)',
-                backdropFilter: 'blur(4px)',
-                borderRadius: 14,
-                padding: '10px 16px',
-                border: '1px solid rgba(181, 138, 74, 0.35)',
-              }}
-            >
-              <div style={{ fontSize: 10, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#b83227', fontWeight: 700 }}>
-                Chapter 03 · સુરતનું આકાશ
-              </div>
-              <h2 className="gu-text" style={{ margin: '2px 0 0', fontSize: 22, color: '#182538', fontWeight: 700 }}>
-                {weddingData.kiteChapter.headingGu}
-              </h2>
-              <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#5a4e42', lineHeight: 1.4 }}>
-                {weddingData.kiteChapter.sublineEn}
-              </p>
+            <div style={{ fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b83227', fontWeight: 700 }}>
+              Chapter III · સુરતનું આકાશ
             </div>
+            <h2 className="gu-text" style={{ margin: '3px 0 0', fontSize: 25, color: '#182538', fontWeight: 700 }}>
+              {weddingData.kiteChapter.headingGu}
+            </h2>
+            <p className="en-display" style={{ margin: '1px auto 0', maxWidth: 300, fontSize: 15.5, fontStyle: 'italic', color: '#5a4e42' }}>
+              {weddingData.kiteChapter.sublineEn}
+            </p>
           </div>
         </SequenceStage>
 
-        {/* CHAPTER 04: Thread Handoff -> Couple Story & Realistic Portraits */}
+        {/* CHAPTER 04: Editorial Couple Spread Catching the Vertical Thread */}
         <CoupleStoryChapter reducedMotion={reducedMotion} />
 
-        {/* CHAPTER 05: Family Welcome Haveli Portal */}
+        {/* CHAPTER 05: Pinned Haveli Family Welcome Portal */}
         <SequenceStage
           id="family-scene"
           seqName="ch05"
@@ -575,6 +583,9 @@ export default function App() {
           posterSrc="/assets/posters/ch05_poster.webp"
           reducedEndPosterSrc="/assets/posters/ch05_end_poster.webp"
           posterAlt="Carved dark teakwood Gujarati haveli doors adorned with fresh marigold and Asopalav toran swinging open"
+          pinned
+          pinRunway="+=130%"
+          motionFinishAt={0.82}
           reducedMotion={reducedMotion}
           onProgressChange={setCh05Progress}
         >
@@ -585,20 +596,22 @@ export default function App() {
               top: 0,
               left: 0,
               right: 0,
-              padding: '66px 20px 38px',
+              zIndex: 8,
+              padding: '62px 22px 42px',
               textAlign: 'center',
               pointerEvents: 'none',
-              opacity: reducedMotion ? 1 : ch05Progress < 0.65 ? 1 : Math.max(0.22, 1 - (ch05Progress - 0.65) * 2.2),
+              opacity: reducedMotion ? 1 : ch05Progress < 0.45 ? 1 : Math.max(0, 1 - (ch05Progress - 0.45) * 2.5),
+              transform: reducedMotion ? 'none' : `translateY(${ch05Progress > 0.45 ? -(ch05Progress - 0.45) * 32 : 0}px)`,
               transition: 'opacity 0.25s ease',
             }}
           >
-            <div style={{ fontSize: 10.5, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#b83227', fontWeight: 700 }}>
+            <div style={{ fontSize: 10.5, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#b83227', fontWeight: 700 }}>
               {weddingData.familyInvite.blessingLineGu}
             </div>
-            <h2 className="gu-text" style={{ margin: '3px 0 0', fontSize: 24, color: '#182538', fontWeight: 700 }}>
+            <h2 className="gu-text" style={{ margin: '3px 0 0', fontSize: 25, color: '#182538', fontWeight: 700 }}>
               {weddingData.familyInvite.headingGu}
             </h2>
-            <p className="gu-ui" style={{ margin: '4px auto 0', maxWidth: 340, fontSize: 12.5, color: '#3b3229' }}>
+            <p className="gu-ui" style={{ margin: '4px auto 0', maxWidth: 330, fontSize: 12.5, color: '#3b3229' }}>
               {weddingData.familyInvite.bodyMixed}
             </p>
             <div className="gu-ui" style={{ marginTop: 6, fontSize: 12, fontWeight: 700, color: '#7d5b28' }}>
@@ -607,7 +620,7 @@ export default function App() {
           </div>
         </SequenceStage>
 
-        {/* CHAPTER 06 -> 07: Sunlit Mehendi Courtyard -> Twilight Sangeet Diyas */}
+        {/* CHAPTER 06 -> 07: Pinned Sunlit Mehendi Courtyard -> Twilight Sangeet Diyas */}
         <SequenceStage
           id="courtyard-scene"
           seqName="ch07"
@@ -615,10 +628,14 @@ export default function App() {
           posterSrc="/assets/posters/ch06_poster.webp"
           reducedEndPosterSrc="/assets/posters/ch07_poster.webp"
           posterAlt="Traditional Gujarati haveli courtyard transitioning from afternoon Mehendi sunlight to twilight Sangeet diyas"
+          nocturnal={reducedMotion || ch07Progress >= 0.44}
+          pinned
+          pinRunway="+=160%"
+          motionFinishAt={0.78}
           reducedMotion={reducedMotion}
-          onProgressChange={setCh07Progress}
+          onProgressChange={handleCourtyardProgress}
         >
-          {/* Daytime Mehendi Badge (Ch.06) */}
+          {/* Ch.06 Afternoon Mehendi */}
           <div
             className="scrim-top-light"
             style={{
@@ -626,15 +643,16 @@ export default function App() {
               top: 0,
               left: 0,
               right: 0,
-              padding: '64px 20px 38px',
+              zIndex: 8,
+              padding: '62px 20px 40px',
               textAlign: 'center',
               pointerEvents: 'none',
-              opacity: reducedMotion ? 0 : ch07Progress < 0.48 ? 1 : 0,
-              transition: 'opacity 0.4s ease',
+              opacity: reducedMotion ? 0 : ch07Progress < 0.44 ? 1 : 0,
+              transition: 'opacity 0.45s ease',
             }}
           >
-            <div style={{ fontSize: 10.5, letterSpacing: '0.15em', textTransform: 'uppercase', color: '#1a4a46', fontWeight: 700 }}>
-              Chapter 06 · Saturday Morning
+            <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#1a4a46', fontWeight: 700 }}>
+              Chapter VI · Saturday Morning
             </div>
             <h2 className="gu-text" style={{ margin: '2px 0 0', fontSize: 25, color: '#182538', fontWeight: 700 }}>
               {weddingData.events[0].nameGu}
@@ -644,7 +662,7 @@ export default function App() {
             </div>
           </div>
 
-          {/* Twilight Sangeet Badge (Ch.07) */}
+          {/* Ch.07 Evening Sangeet */}
           <div
             className="scrim-top-indigo"
             style={{
@@ -652,15 +670,16 @@ export default function App() {
               top: 0,
               left: 0,
               right: 0,
-              padding: '64px 20px 40px',
+              zIndex: 8,
+              padding: '62px 20px 42px',
               textAlign: 'center',
               pointerEvents: 'none',
-              opacity: reducedMotion || ch07Progress >= 0.48 ? 1 : 0,
+              opacity: reducedMotion || ch07Progress >= 0.44 ? 1 : 0,
               transition: 'opacity 0.45s ease',
             }}
           >
-            <div style={{ fontSize: 10.5, letterSpacing: '0.15em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
-              Chapter 07 · Saturday Evening
+            <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
+              Chapter VII · Saturday Evening
             </div>
             <h2 className="gu-text" style={{ margin: '2px 0 0', fontSize: 25, color: '#ffffff', fontWeight: 700 }}>
               {weddingData.events[1].nameGu}
@@ -671,10 +690,10 @@ export default function App() {
           </div>
         </SequenceStage>
 
-        {/* BESPOKE CH07 -> CH08 WIPE: Patan Patola Silk */}
+        {/* BESPOKE CH07 -> CH08 WIPE: Pinned Patan Patola Silk Curtain */}
         <PatolaWipeSection reducedMotion={reducedMotion} />
 
-        {/* CHAPTER 08: Jaan Aagman Pol Street Procession */}
+        {/* CHAPTER 08: Pinned Jaan Aagman Pol Street Procession */}
         <SequenceStage
           id="jaan-scene"
           seqName="ch08"
@@ -684,6 +703,9 @@ export default function App() {
           posterAlt="Lantern-lit Gujarati heritage pol street with jaan procession advancing toward the marigold haveli archway"
           focalPoint="35% 75%"
           nocturnal
+          pinned
+          pinRunway="+=135%"
+          motionFinishAt={0.78}
           reducedMotion={reducedMotion}
         >
           <div
@@ -693,13 +715,14 @@ export default function App() {
               top: 0,
               left: 0,
               right: 0,
-              padding: '64px 20px 44px',
+              zIndex: 8,
+              padding: '62px 20px 46px',
               textAlign: 'center',
               pointerEvents: 'none',
             }}
           >
-            <div style={{ fontSize: 10.5, letterSpacing: '0.15em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
-              Chapter 08 · Sunday Evening
+            <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
+              Chapter VIII · Sunday Evening
             </div>
             <h2 className="gu-text" style={{ margin: '3px 0 0', fontSize: 26, color: '#ffffff', fontWeight: 700 }}>
               {weddingData.events[2].nameGu}
@@ -713,7 +736,7 @@ export default function App() {
           </div>
         </SequenceStage>
 
-        {/* CHAPTER 09: Hastmelap Sacred Knot -> Mandap Muhurat Climax */}
+        {/* CHAPTER 09: Pinned Hastmelap Knot -> Mandap Muhurat Climax */}
         <SequenceStage
           id="mandap-scene"
           seqName="ch09"
@@ -722,10 +745,13 @@ export default function App() {
           reducedEndPosterSrc="/assets/posters/ch09_end_poster.webp"
           posterAlt="Braided kanku-ivory sacred Hastmelap knot resolving into the illuminated carved teak wedding Mandap"
           nocturnal
+          pinned
+          pinRunway="+=155%"
+          motionFinishAt={0.75}
           reducedMotion={reducedMotion}
           onProgressChange={setCh09Progress}
         >
-          {/* Knot Title (Early Scroll) */}
+          {/* Sacred Knot Title */}
           <div
             className="scrim-top-indigo"
             style={{
@@ -733,23 +759,26 @@ export default function App() {
               top: 0,
               left: 0,
               right: 0,
-              padding: '64px 20px 36px',
+              zIndex: 8,
+              padding: '62px 20px 38px',
               textAlign: 'center',
               pointerEvents: 'none',
-              opacity: !reducedMotion && ch09Progress < 0.4 ? 1 : 0,
-              transition: 'opacity 0.35s ease',
+              opacity: !reducedMotion && ch09Progress < 0.36 ? 1 : 0,
+              transition: 'opacity 0.4s ease',
             }}
           >
-            <div style={{ fontSize: 10.5, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
-              Chapter 09 · ગાંઠ જોડવી
+            <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
+              Chapter IX · ગાંઠ જોડવી
             </div>
             <h2 className="gu-text" style={{ margin: '3px 0 0', fontSize: 25, color: '#ffffff', fontWeight: 700 }}>
               છેડાછેડી અને સપ્તપદી
             </h2>
-            <div style={{ fontSize: 13, color: '#f2d9a0' }}>Two lives knotted in firelight and blessings</div>
+            <div className="en-display" style={{ fontSize: 16, fontStyle: 'italic', color: '#f2d9a0' }}>
+              Two lives knotted in sacred firelight
+            </div>
           </div>
 
-          {/* Mandap Muhurat Reveal (Settled Climax) */}
+          {/* Settled Mandap Muhurat Reveal */}
           <div
             className="scrim-top-indigo"
             style={{
@@ -757,14 +786,15 @@ export default function App() {
               top: 0,
               left: 0,
               right: 0,
-              padding: '64px 20px 38px',
+              zIndex: 8,
+              padding: '62px 20px 42px',
               textAlign: 'center',
               pointerEvents: 'none',
-              opacity: reducedMotion || ch09Progress >= 0.4 ? 1 : 0,
+              opacity: reducedMotion || ch09Progress >= 0.36 ? 1 : 0,
               transition: 'opacity 0.45s ease',
             }}
           >
-            <div style={{ fontSize: 10.5, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
+            <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
               Shubh Muhurat · શુભ મુહૂર્ત
             </div>
             <h2 className="gu-text" style={{ margin: '2px 0 0', fontSize: 26, color: '#ffffff', fontWeight: 700 }}>
@@ -782,9 +812,10 @@ export default function App() {
               bottom: 0,
               left: 0,
               right: 0,
-              padding: '32px 18px 82px',
+              zIndex: 8,
+              padding: '38px 18px max(24px, env(safe-area-inset-bottom))',
               textAlign: 'center',
-              opacity: reducedMotion || ch09Progress >= 0.35 ? 1 : 0.7,
+              opacity: reducedMotion || ch09Progress >= 0.35 ? 1 : 0.72,
               transition: 'opacity 0.4s ease',
             }}
           >
@@ -794,12 +825,12 @@ export default function App() {
             </div>
             <button
               type="button"
-              onClick={() => scrollToTarget('schedule', 'schedule')}
-              className="pill-btn pill-btn-primary"
-              style={{ padding: '9px 18px' }}
+              onClick={() => scrollToTarget('schedule')}
+              className="kankotri-btn kankotri-btn-crimson"
+              style={{ padding: '10px 20px' }}
             >
               <CalendarDays size={14} />
-              <span>Full Schedule &amp; Venue Guide · કાર્યક્રમ</span>
+              <span>Full Schedule &amp; Venues · કાર્યક્રમ</span>
             </button>
           </div>
         </SequenceStage>
@@ -814,10 +845,10 @@ export default function App() {
           id="blessings"
           className="cotton-grain"
           style={{
-            paddingTop: 18,
-            paddingBottom: 104,
+            paddingTop: 20,
+            paddingBottom: 56,
             textAlign: 'center',
-            borderTop: '1px solid rgba(181, 138, 74, 0.3)',
+            borderTop: '0.5px solid rgba(181, 138, 74, 0.4)',
           }}
         >
           <div style={{ width: '100%', aspectRatio: '16 / 9', overflow: 'hidden', background: '#efe9db' }}>
@@ -830,26 +861,28 @@ export default function App() {
             />
           </div>
 
-          <div style={{ paddingInline: 22, marginTop: 4 }}>
-            <h2 className="gu-text" style={{ margin: 0, fontSize: 21, color: '#182538', fontWeight: 700 }}>
+          <div style={{ paddingInline: 22, marginTop: 6 }}>
+            <h2 className="gu-text" style={{ margin: 0, fontSize: 22, color: '#182538', fontWeight: 700 }}>
               {weddingData.closing.blessingGu}
             </h2>
-            <p style={{ margin: '6px auto 0', maxWidth: 360, fontSize: 13.5, color: '#5a4e42', lineHeight: 1.55 }}>
+            <p className="en-display" style={{ margin: '6px auto 0', maxWidth: 340, fontSize: 17, fontStyle: 'italic', color: '#5a4e42', lineHeight: 1.45 }}>
               {weddingData.closing.blessingEn}
             </p>
-            <div className="gu-ui" style={{ marginTop: 12, fontSize: 14, fontWeight: 700, color: '#b83227' }}>
+            <div className="gu-ui" style={{ marginTop: 14, fontSize: 14, fontWeight: 700, color: '#b83227' }}>
               {weddingData.closing.hostsGu}
             </div>
             <div style={{ fontSize: 12.5, color: '#7d5b28', fontWeight: 600 }}>{weddingData.closing.hostsEn}</div>
 
-            <div className="brass-rule" style={{ margin: '18px auto', maxWidth: 260 }} />
+            <div className="editorial-rule" style={{ marginBlock: 20 }}>
+              <span className="editorial-diamond" />
+            </div>
 
             <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 onClick={handleShareInvite}
-                className="pill-btn pill-btn-primary"
-                style={{ padding: '9px 16px' }}
+                className="kankotri-btn kankotri-btn-crimson"
+                style={{ padding: '10px 18px' }}
               >
                 {copiedInvite ? <Check size={14} /> : <Share2 size={14} />}
                 <span>{copiedInvite ? 'Invite Link Copied' : 'Share Kankotri'}</span>
@@ -857,16 +890,16 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => scrollToTarget('top', 'story')}
-                className="pill-btn pill-btn-ghost"
-                style={{ padding: '9px 16px', color: '#182538', border: '1px solid rgba(181, 138, 74, 0.4)' }}
+                onClick={() => scrollToTarget('top')}
+                className="kankotri-btn kankotri-btn-brass"
+                style={{ padding: '10px 18px' }}
               >
                 <ArrowUp size={14} />
                 <span>ફરીથી વાંચો · Top</span>
               </button>
             </div>
 
-            <p style={{ margin: '16px auto 0', fontSize: 11, color: '#7a6c5d', maxWidth: 340, lineHeight: 1.45 }}>
+            <p style={{ margin: '18px auto 0', fontSize: 11, color: '#7a6c5d', maxWidth: 340, lineHeight: 1.5 }}>
               {weddingData.closing.rsvpPhoneDisplay}
               <br />
               {weddingData.closing.rsvpNote}
@@ -874,45 +907,6 @@ export default function App() {
           </div>
         </footer>
       </main>
-
-      {/* Bottom 1-Tap Dock for Returning Wedding-Day Guests (appears cleanly past Hero) */}
-      <nav
-        className="bottom-dock"
-        aria-label="Quick navigation"
-        style={{
-          opacity: showBottomDock ? 1 : 0,
-          pointerEvents: showBottomDock ? 'auto' : 'none',
-          transform: showBottomDock ? 'translate(-50%, 0)' : 'translate(-50%, 14px)',
-          transition: 'opacity 0.28s ease, transform 0.28s ease',
-        }}
-      >
-        <button
-          type="button"
-          className={`dock-item ${activeDock === 'story' ? 'active' : ''}`}
-          onClick={() => scrollToTarget('story', 'story')}
-        >
-          <span className="dock-item-gu">કથા</span>
-          <span className="dock-item-en">Story</span>
-        </button>
-
-        <button
-          type="button"
-          className={`dock-item ${activeDock === 'schedule' ? 'active' : ''}`}
-          onClick={() => scrollToTarget('schedule', 'schedule')}
-        >
-          <span className="dock-item-gu">કાર્યક્રમ</span>
-          <span className="dock-item-en">Schedule</span>
-        </button>
-
-        <button
-          type="button"
-          className={`dock-item ${activeDock === 'venues' ? 'active' : ''}`}
-          onClick={() => scrollToTarget('venues', 'venues')}
-        >
-          <span className="dock-item-gu">સ્થળ</span>
-          <span className="dock-item-en">Venues</span>
-        </button>
-      </nav>
     </>
   );
 }

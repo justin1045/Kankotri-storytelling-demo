@@ -21,9 +21,9 @@ function getAssetDimensions(asset: FrameAsset): { w: number; h: number } {
 }
 
 /**
- * Progressively loads WebP sequence frames, pre-decodes them into GPU-ready
- * ImageBitmaps off the main thread, caches canvas dimensions via ResizeObserver
- * (zero scroll-time layout thrash), and draws at clamped DPR <= 1.5.
+ * Progressively loads WebP sequence frames into off-thread ImageBitmaps
+ * and performs smooth sub-frame optical cross-blending (globalAlpha) so
+ * slow mobile thumb-scrubs glide like 60fps liquid cinema.
  */
 export function useScrollSequence({
   seqName,
@@ -37,12 +37,12 @@ export function useScrollSequence({
   const framesRef = useRef<(FrameAsset | null)[]>([]);
   const loadedFlagsRef = useRef<boolean[]>([]);
   const startedLoadRef = useRef(false);
-  const lastDrawnIdxRef = useRef(-1);
+  const lastDrawKeyRef = useRef('');
   const progressRef = useRef(initialProgress);
   const canvasSizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
   const [firstFrameReady, setFirstFrameReady] = useState(false);
 
-  // Measure canvas once and track resizes without querying DOM during scroll
+  // Measure canvas once and observe resizes cleanly without scroll-time layout reads
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !enabled) return;
@@ -58,7 +58,7 @@ export function useScrollSequence({
         canvas.height = th;
       }
       canvasSizeRef.current = { w: tw, h: th };
-      lastDrawnIdxRef.current = -1; // force crisp repaint after resize
+      lastDrawKeyRef.current = '';
     };
 
     updateSize();
@@ -68,53 +68,71 @@ export function useScrollSequence({
     return () => ro.disconnect();
   }, [canvasRef, enabled]);
 
-  const drawNearestLoaded = useCallback(
-    (targetIdx: number) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const clamped = Math.max(0, Math.min(frameCount - 1, targetIdx));
-      if (clamped === lastDrawnIdxRef.current && loadedFlagsRef.current[clamped]) return;
-
-      let asset = loadedFlagsRef.current[clamped] ? framesRef.current[clamped] : null;
-      let chosenIdx = clamped;
-
-      if (!asset) {
-        for (let offset = 1; offset < frameCount; offset++) {
-          const prev = clamped - offset;
-          if (prev >= 0 && loadedFlagsRef.current[prev] && framesRef.current[prev]) {
-            asset = framesRef.current[prev];
-            chosenIdx = prev;
-            break;
-          }
-          const next = clamped + offset;
-          if (next < frameCount && loadedFlagsRef.current[next] && framesRef.current[next]) {
-            asset = framesRef.current[next];
-            chosenIdx = next;
-            break;
-          }
-        }
-      }
-
-      if (!asset) return;
-      const { w: targetW, h: targetH } = canvasSizeRef.current;
-      if (!targetW || !targetH) return;
-
-      const ctx = canvas.getContext('2d', { alpha: false });
-      if (!ctx) return;
-
+  const drawCover = useCallback(
+    (ctx: CanvasRenderingContext2D, asset: FrameAsset, targetW: number, targetH: number, alpha = 1) => {
       const { w: srcW, h: srcH } = getAssetDimensions(asset);
       if (!srcW || !srcH) return;
-
       const scale = Math.max(targetW / srcW, targetH / srcH);
       const drawW = srcW * scale;
       const drawH = srcH * scale;
       const dx = (targetW - drawW) * 0.5;
       const dy = (targetH - drawH) * 0.5;
-
+      ctx.globalAlpha = alpha;
       ctx.drawImage(asset, dx, dy, drawW, drawH);
-      lastDrawnIdxRef.current = chosenIdx;
     },
-    [canvasRef, frameCount]
+    []
+  );
+
+  const findNearestLoadedIndex = useCallback(
+    (idx: number): number => {
+      if (loadedFlagsRef.current[idx] && framesRef.current[idx]) return idx;
+      for (let offset = 1; offset < frameCount; offset++) {
+        const prev = idx - offset;
+        if (prev >= 0 && loadedFlagsRef.current[prev] && framesRef.current[prev]) return prev;
+        const next = idx + offset;
+        if (next < frameCount && loadedFlagsRef.current[next] && framesRef.current[next]) return next;
+      }
+      return -1;
+    },
+    [frameCount]
+  );
+
+  const drawBlendedAtProgress = useCallback(
+    (progress: number) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const { w: targetW, h: targetH } = canvasSizeRef.current;
+      if (!targetW || !targetH) return;
+
+      const f = Math.max(0, Math.min(1, progress)) * (frameCount - 1);
+      const i0 = Math.floor(f);
+      const i1 = Math.min(frameCount - 1, i0 + 1);
+      const frac = f - i0;
+
+      const k0 = findNearestLoadedIndex(i0);
+      if (k0 < 0) return;
+
+      const asset0 = framesRef.current[k0];
+      if (!asset0) return;
+
+      const canBlend = i1 !== i0 && frac > 0.03 && loadedFlagsRef.current[i1] && framesRef.current[i1];
+      const drawKey = canBlend ? `${k0}-${i1}-${Math.round(frac * 20)}` : `${k0}`;
+      if (drawKey === lastDrawKeyRef.current) return;
+
+      const ctx = canvas.getContext('2d', { alpha: false });
+      if (!ctx) return;
+
+      drawCover(ctx, asset0, targetW, targetH, 1);
+      if (canBlend) {
+        const asset1 = framesRef.current[i1];
+        if (asset1) {
+          drawCover(ctx, asset1, targetW, targetH, frac);
+        }
+      }
+      ctx.globalAlpha = 1;
+      lastDrawKeyRef.current = drawKey;
+    },
+    [canvasRef, drawCover, findNearestLoadedIndex, frameCount]
   );
 
   const setProgress = useCallback(
@@ -122,10 +140,9 @@ export function useScrollSequence({
       const clamped = Math.max(0, Math.min(1, progress));
       progressRef.current = clamped;
       if (!enabled) return;
-      const idx = Math.round(clamped * (frameCount - 1));
-      drawNearestLoaded(idx);
+      drawBlendedAtProgress(clamped);
     },
-    [drawNearestLoaded, enabled, frameCount]
+    [drawBlendedAtProgress, enabled]
   );
 
   const startFetching = useCallback(() => {
@@ -135,10 +152,10 @@ export function useScrollSequence({
     framesRef.current = new Array(frameCount).fill(null);
     loadedFlagsRef.current = new Array(frameCount).fill(false);
 
-    // Anchor keyframes load first so rapid scrolling immediately has coarse coverage
+    // Coarse-to-fine loading order so rapid flicks always hit sharp keyframes first
     const priorityOrder: number[] = [];
-    const stepBuckets = [0, frameCount - 1, Math.floor(frameCount * 0.5), Math.floor(frameCount * 0.25), Math.floor(frameCount * 0.75)];
-    for (const a of stepBuckets) {
+    const anchors = [0, frameCount - 1, Math.floor(frameCount * 0.5), Math.floor(frameCount * 0.25), Math.floor(frameCount * 0.75)];
+    for (const a of anchors) {
       if (a >= 0 && a < frameCount && !priorityOrder.includes(a)) priorityOrder.push(a);
     }
     for (let step = 2; step <= 4; step += 2) {
@@ -187,8 +204,9 @@ export function useScrollSequence({
             setFirstFrameReady(true);
           }
           const activeIdx = Math.round(progressRef.current * (frameCount - 1));
-          if (Math.abs(activeIdx - i) <= 2 || lastDrawnIdxRef.current === -1) {
-            drawNearestLoaded(activeIdx);
+          if (Math.abs(activeIdx - i) <= 2 || !lastDrawKeyRef.current) {
+            lastDrawKeyRef.current = '';
+            drawBlendedAtProgress(progressRef.current);
           }
           resolve();
         };
@@ -196,7 +214,6 @@ export function useScrollSequence({
       });
     };
 
-    // 2 parallel fetches keep mobile networks super responsive
     let cursor = 0;
     const worker = async () => {
       while (cursor < priorityOrder.length && !cancelled) {
@@ -204,7 +221,7 @@ export function useScrollSequence({
         await loadIndex(nextIdx);
       }
     };
-    void Promise.all([worker(), worker()]);
+    void Promise.all([worker(), worker(), worker()]);
 
     return () => {
       cancelled = true;
@@ -214,15 +231,14 @@ export function useScrollSequence({
         }
       }
     };
-  }, [drawNearestLoaded, enabled, frameCount, seqName]);
+  }, [drawBlendedAtProgress, enabled, frameCount, seqName]);
 
   useEffect(() => {
     if (!enabled) return;
     if (eager) {
-      // Wait for initial paint before streaming animation frames
       const timer = window.setTimeout(() => {
         startFetching();
-      }, 320);
+      }, 240);
       return () => window.clearTimeout(timer);
     }
     const el = containerRef.current;
@@ -237,7 +253,7 @@ export function useScrollSequence({
           observer.disconnect();
         }
       },
-      { rootMargin: '650px 0px' }
+      { rootMargin: '1200px 0px' }
     );
     observer.observe(el);
     return () => {

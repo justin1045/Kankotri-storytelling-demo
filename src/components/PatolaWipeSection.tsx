@@ -9,35 +9,52 @@ interface PatolaWipeSectionProps {
 }
 
 /**
- * Bespoke Ch. 07 -> Ch. 08 textile transition using the woven Patan Patola silk
- * motif shared with the envelope lining and evening courtyard drape.
- * Keeps typography outside the animated clip-path so Gujarati text is never sliced.
+ * Bespoke pinned Ch. 07 -> Ch. 08 Patan Patola silk transition.
+ * Opens dynamically as a double-ikat woven curtain between twilight Sangeet
+ * and the night Jaan procession, keeping typography unclipped on top.
  */
 export function PatolaWipeSection({ reducedMotion }: PatolaWipeSectionProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const clothRef = useRef<HTMLDivElement | null>(null);
+  const labelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (reducedMotion || !wrapRef.current || !clothRef.current) return;
     const ctx = gsap.context(() => {
-      gsap.fromTo(
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: wrapRef.current,
+          start: 'top top',
+          end: '+=85%',
+          pin: true,
+          scrub: 0.7,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+        },
+      });
+
+      tl.fromTo(
         clothRef.current,
         {
-          clipPath: 'polygon(50% 35%, 68% 50%, 50% 65%, 32% 50%)',
-          scale: 1.06,
+          clipPath: 'polygon(50% 38%, 62% 50%, 50% 62%, 38% 50%)',
+          scale: 1.08,
         },
         {
           clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)',
           scale: 1,
           ease: 'none',
-          scrollTrigger: {
-            trigger: wrapRef.current,
-            start: 'top 90%',
-            end: 'bottom 38%',
-            scrub: true,
-          },
+          duration: 0.75,
         }
       );
+
+      if (labelRef.current) {
+        tl.fromTo(
+          labelRef.current,
+          { opacity: 0.35, y: 12 },
+          { opacity: 1, y: 0, duration: 0.45 },
+          0.2
+        );
+      }
     }, wrapRef);
     return () => ctx.revert();
   }, [reducedMotion]);
@@ -49,27 +66,25 @@ export function PatolaWipeSection({ reducedMotion }: PatolaWipeSectionProps) {
       style={{
         position: 'relative',
         width: '100%',
-        background: 'linear-gradient(180deg, #182538 0%, #1a4a46 50%, #182538 100%)',
-        paddingBlock: 18,
+        height: reducedMotion ? 'auto' : '100svh',
+        minHeight: reducedMotion ? 0 : 600,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'linear-gradient(180deg, #0f1826 0%, #163a37 50%, #0f1826 100%)',
       }}
     >
       <div
         style={{
           position: 'relative',
           width: '100%',
-          aspectRatio: '16 / 9',
+          aspectRatio: '16 / 10',
           overflow: 'hidden',
-          borderTop: '1px solid rgba(181, 138, 74, 0.55)',
-          borderBottom: '1px solid rgba(181, 138, 74, 0.55)',
+          borderTop: '0.5px solid rgba(223, 139, 37, 0.65)',
+          borderBottom: '0.5px solid rgba(223, 139, 37, 0.65)',
         }}
       >
-        <div
-          ref={clothRef}
-          style={{
-            position: 'absolute',
-            inset: 0,
-          }}
-        >
+        <div ref={clothRef} style={{ position: 'absolute', inset: 0 }}>
           <img
             src="/assets/static/ch07_patola_wipe.webp"
             alt="Woven Patan Patola double-ikat silk border"
@@ -81,13 +96,13 @@ export function PatolaWipeSection({ reducedMotion }: PatolaWipeSectionProps) {
             style={{
               position: 'absolute',
               inset: 0,
-              background: 'radial-gradient(circle, rgba(24,37,56,0.62) 0%, rgba(24,37,56,0.28) 75%)',
+              background: 'radial-gradient(circle, rgba(15,24,38,0.68) 0%, rgba(15,24,38,0.28) 80%)',
             }}
           />
         </div>
 
-        {/* Unclipped typography layer centered cleanly over the textile wipe */}
         <div
+          ref={labelRef}
           style={{
             position: 'relative',
             zIndex: 2,
@@ -100,27 +115,31 @@ export function PatolaWipeSection({ reducedMotion }: PatolaWipeSectionProps) {
             paddingInline: 24,
           }}
         >
+          <div style={{ fontSize: 10, letterSpacing: '0.2em', color: '#f2d9a0', textTransform: 'uppercase', fontWeight: 700 }}>
+            Patan Patola Silk Interlude
+          </div>
           <span
             className="gu-text"
             style={{
-              color: '#f7f2e7',
-              fontSize: 20,
-              fontWeight: 600,
-              textShadow: '0 2px 14px rgba(0,0,0,0.75)',
+              color: '#fff9ef',
+              fontSize: 23,
+              fontWeight: 700,
+              marginTop: 4,
+              textShadow: '0 2px 16px rgba(0,0,0,0.8)',
             }}
           >
             પાટણ પટોળું · સંધ્યાથી જાન સુધી
           </span>
           <span
+            className="en-display"
             style={{
               color: '#f2d9a0',
-              fontSize: 12,
-              letterSpacing: '0.07em',
-              textTransform: 'uppercase',
-              textShadow: '0 2px 10px rgba(0,0,0,0.8)',
+              fontSize: 16,
+              fontStyle: 'italic',
+              textShadow: '0 2px 10px rgba(0,0,0,0.85)',
             }}
           >
-            Day Two Begins · The Wedding Procession
+            From courtyard diyas into the wedding procession
           </span>
         </div>
       </div>

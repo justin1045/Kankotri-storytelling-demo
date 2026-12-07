@@ -16,19 +16,22 @@ interface SequenceStageProps {
   eager?: boolean;
   nocturnal?: boolean;
   reducedMotion: boolean;
-  /** Optional scrub progress callback so overlays sync cleanly with the sequence frames. */
+  /** Pin this chapter to the viewport with dedicated scroll runway for true cinema pacing. */
+  pinned?: boolean;
+  /** Total scroll distance while pinned (e.g. '+=140%'). */
+  pinRunway?: string;
+  /** Map scroll [0..1] to animation [0..1] (e.g. 0.72 lets final 28% hold still for reading). */
+  motionFinishAt?: number;
   onProgressChange?: (progress: number) => void;
-  /** Optional imperative progress trigger (e.g. "Tap to Open" on Ch01). */
   manualProgress?: number | null;
-  scrollStart?: string;
-  scrollEnd?: string;
   children?: React.ReactNode;
 }
 
 /**
- * Scroll-choreographed 9:16 canvas chapter stage.
- * Uses damped GSAP-ticker progress interpolation for silky frame playback on fast
- * mobile flicks and reversals, with instant poster fallback underneath.
+ * Full-bleed pinned 3D-parallax chapter stage.
+ * Smooths scrub progress with GSAP ticker + sub-frame canvas blending,
+ * adds subtle perspective depth on scroll, and holds the final composition
+ * comfortably before releasing into the next chapter.
  */
 export function SequenceStage({
   id,
@@ -41,17 +44,20 @@ export function SequenceStage({
   eager = false,
   nocturnal = false,
   reducedMotion,
+  pinned = true,
+  pinRunway = '+=135%',
+  motionFinishAt = 0.76,
   onProgressChange,
   manualProgress = null,
-  scrollStart = 'top 78%',
-  scrollEnd = 'bottom 22%',
   children,
 }: SequenceStageProps) {
-  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const wrapperRef = useRef<HTMLElement | null>(null);
+  const frameBoxRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
   const lastReportedRef = useRef(-1);
-  const targetProgressRef = useRef(manualProgress ?? 0);
-  const displayedProgressRef = useRef(manualProgress ?? 0);
+  const targetRawRef = useRef(0);
+  const displayedRawRef = useRef(0);
   const manualProgressRef = useRef<number | null>(manualProgress);
   manualProgressRef.current = manualProgress;
 
@@ -65,27 +71,39 @@ export function SequenceStage({
     initialProgress: manualProgress ?? 0,
   });
 
-  // Shared GSAP ticker smoothing loop (pauses automatically when converged)
+  // Damped 60fps ticker with subtle 3D depth breathing on the stage container
   useEffect(() => {
     if (reducedMotion) return;
 
     const tick = () => {
-      const target = targetProgressRef.current;
-      const cur = displayedProgressRef.current;
+      const target = targetRawRef.current;
+      const cur = displayedRawRef.current;
       const delta = target - cur;
-      if (Math.abs(delta) < 0.002) {
+
+      if (Math.abs(delta) < 0.0015) {
         if (cur !== target) {
-          displayedProgressRef.current = target;
-          setProgress(target);
+          displayedRawRef.current = target;
+          const mapped = Math.min(1, target / Math.max(0.25, motionFinishAt));
+          setProgress(mapped);
         }
         return;
       }
-      // Snap on big anchor jumps (>45%), smoothly damp normal scroll/flicks
-      const next = Math.abs(delta) > 0.45 ? target : cur + delta * 0.28;
-      displayedProgressRef.current = next;
-      setProgress(next);
 
-      if (onProgressChange && Math.abs(next - lastReportedRef.current) > 0.03) {
+      const next = Math.abs(delta) > 0.45 ? target : cur + delta * 0.24;
+      displayedRawRef.current = next;
+
+      // Finish frame motion slightly before pin ends so reading holds steady
+      const frameProg = Math.min(1, Math.max(0, next / Math.max(0.25, motionFinishAt)));
+      setProgress(frameProg);
+
+      // Subtle 3D depth parallax on the art frame
+      if (frameBoxRef.current) {
+        const zScale = 1.0 + Math.sin(next * Math.PI) * 0.025;
+        const tilt = (0.5 - next) * 1.4;
+        frameBoxRef.current.style.transform = `scale(${zScale.toFixed(4)}) rotateX(${tilt.toFixed(2)}deg)`;
+      }
+
+      if (onProgressChange && Math.abs(next - lastReportedRef.current) > 0.02) {
         lastReportedRef.current = next;
         onProgressChange(next);
       }
@@ -93,12 +111,12 @@ export function SequenceStage({
 
     gsap.ticker.add(tick);
     return () => gsap.ticker.remove(tick);
-  }, [onProgressChange, reducedMotion, setProgress]);
+  }, [motionFinishAt, onProgressChange, reducedMotion, setProgress]);
 
   useEffect(() => {
     if (manualProgress === null || reducedMotion) return;
-    targetProgressRef.current = manualProgress;
-  }, [manualProgress, reducedMotion]);
+    targetRawRef.current = Math.max(targetRawRef.current, manualProgress * motionFinishAt);
+  }, [manualProgress, motionFinishAt, reducedMotion]);
 
   useEffect(() => {
     const el = wrapperRef.current;
@@ -107,19 +125,23 @@ export function SequenceStage({
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: el,
-        start: scrollStart,
-        end: scrollEnd,
+        start: 'top top',
+        end: pinned ? pinRunway : 'bottom top',
+        pin: pinned,
+        pinSpacing: pinned,
+        anticipatePin: pinned ? 1 : 0,
+        invalidateOnRefresh: true,
         scrub: true,
         onUpdate: (self) => {
           const override = manualProgressRef.current;
-          const effective = override !== null ? Math.max(override, self.progress) : self.progress;
-          targetProgressRef.current = effective;
+          const minFromTap = override !== null ? override * motionFinishAt : 0;
+          targetRawRef.current = Math.max(minFromTap, self.progress);
         },
       });
     }, wrapperRef);
 
     return () => ctx.revert();
-  }, [reducedMotion, scrollEnd, scrollStart]);
+  }, [motionFinishAt, pinRunway, pinned, reducedMotion]);
 
   const activePoster = reducedMotion && reducedEndPosterSrc ? reducedEndPosterSrc : posterSrc;
 
@@ -127,22 +149,24 @@ export function SequenceStage({
     <section
       id={id}
       ref={wrapperRef}
-      className={`scene-stage ${nocturnal ? 'is-nocturnal' : ''}`}
+      className={`pinned-stage ${nocturnal ? 'is-nocturnal edge-feather-indigo' : 'edge-feather-light'}`}
       aria-label={posterAlt}
     >
-      <img
-        src={activePoster}
-        alt={posterAlt}
-        className="scene-poster"
-        style={{
-          objectPosition: focalPoint,
-          opacity: !reducedMotion && firstFrameReady ? 0.01 : 1,
-          transition: 'opacity 0.22s ease',
-        }}
-        loading={eager ? 'eager' : 'lazy'}
-        decoding="async"
-      />
-      {!reducedMotion && <canvas ref={canvasRef} className="scene-canvas" aria-hidden="true" />}
+      <div ref={frameBoxRef} className="stage-frame-box">
+        <img
+          src={activePoster}
+          alt={posterAlt}
+          className="scene-poster"
+          style={{
+            objectPosition: focalPoint,
+            opacity: !reducedMotion && firstFrameReady ? 0.01 : 1,
+            transition: 'opacity 0.25s ease',
+          }}
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+        />
+        {!reducedMotion && <canvas ref={canvasRef} className="scene-canvas" aria-hidden="true" />}
+      </div>
       {children}
     </section>
   );

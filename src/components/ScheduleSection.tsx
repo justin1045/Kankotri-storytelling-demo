@@ -34,7 +34,7 @@ function downloadIcsForEvent(event: CeremonyEvent) {
 }
 
 /**
- * Chapter 10 + One-Tap Returning Guest Schedule & Venue Directory.
+ * Chapter 10: Heirloom Embossed Schedule & Venue Directory.
  * All ceremony names, timings, and venue details remain selectable HTML.
  */
 export function ScheduleSection() {
@@ -51,7 +51,7 @@ export function ScheduleSection() {
       setCopiedId(event.id);
       setTimeout(() => setCopiedId((prev) => (prev === event.id ? null : prev)), 2200);
     } catch {
-      // Clipboard blocked on insecure context; selectable HTML remains copyable manually
+      // Clipboard blocked; text remains selectable HTML
     }
   };
 
@@ -62,11 +62,11 @@ export function ScheduleSection() {
       className="cotton-grain"
       style={{
         position: 'relative',
-        paddingTop: 12,
-        paddingBottom: 42,
+        paddingTop: 28,
+        paddingBottom: 48,
       }}
     >
-      {/* Chapter 10 Bhojan Brass Thali stationery plate header (framed tightly around central circle) */}
+      {/* Chapter 10 Minimal Antique Brass Bhojan Vignette */}
       <div
         style={{
           position: 'relative',
@@ -90,17 +90,17 @@ export function ScheduleSection() {
             top: 0,
             left: 0,
             right: 0,
-            padding: '12px 20px 26px',
+            padding: '16px 20px 28px',
             textAlign: 'center',
           }}
         >
-          <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.16em', color: '#b83227', textTransform: 'uppercase' }}>
-            Chapter 10 · શુભ પ્રસંગો
+          <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.2em', color: '#b83227', textTransform: 'uppercase' }}>
+            Chapter X · શુભ પ્રસંગો
           </div>
-          <h2 className="gu-text" style={{ margin: '2px 0 0', fontSize: 24, color: '#182538', fontWeight: 700 }}>
+          <h2 className="gu-text" style={{ margin: '2px 0 0', fontSize: 26, color: '#182538', fontWeight: 700 }}>
             કાર્યક્રમ અને સ્થળ
           </h2>
-          <p style={{ margin: '1px 0 0', fontSize: 12.5, color: '#5a4e42' }}>
+          <p className="en-display" style={{ margin: 0, fontSize: 16, fontStyle: 'italic', color: '#7d5b28' }}>
             {weddingData.weddingDates.summaryEn} · {weddingData.weddingDates.cityEn}
           </p>
         </div>
@@ -112,7 +112,7 @@ export function ScheduleSection() {
             bottom: 0,
             left: 0,
             right: 0,
-            padding: '22px 20px 8px',
+            padding: '24px 20px 10px',
             textAlign: 'center',
           }}
         >
@@ -122,25 +122,25 @@ export function ScheduleSection() {
         </div>
       </div>
 
-      {/* Quick Returning-Guest Muhurat Pin Card */}
-      <div id="venues" style={{ paddingInline: 16, marginTop: 6 }}>
+      {/* Quick Returning-Guest Muhurat Pin */}
+      <div id="venues" style={{ paddingInline: 18, marginTop: 8 }}>
         <div
           style={{
-            background: '#182538',
+            background: 'linear-gradient(155deg, #182538 0%, #0f1826 100%)',
             color: '#f7f2e7',
-            borderRadius: 16,
+            borderRadius: 14,
             padding: '16px 16px 14px',
-            border: '1px solid rgba(223, 139, 37, 0.5)',
-            boxShadow: '0 14px 30px rgba(24, 37, 56, 0.18)',
-            marginBottom: 16,
+            border: '0.5px solid rgba(223, 139, 37, 0.58)',
+            boxShadow: '0 16px 36px rgba(15, 24, 38, 0.2)',
+            marginBottom: 18,
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <span
               style={{
-                fontSize: 10.5,
+                fontSize: 10,
                 fontWeight: 700,
-                letterSpacing: '0.11em',
+                letterSpacing: '0.16em',
                 textTransform: 'uppercase',
                 color: '#ffcf7d',
               }}
@@ -152,7 +152,8 @@ export function ScheduleSection() {
                 fontSize: 10.5,
                 padding: '3px 9px',
                 borderRadius: 999,
-                background: 'rgba(223, 139, 37, 0.22)',
+                background: 'rgba(223, 139, 37, 0.18)',
+                border: '0.5px solid rgba(223, 139, 37, 0.45)',
                 color: '#ffd996',
                 whiteSpace: 'nowrap',
                 flexShrink: 0,
@@ -161,7 +162,7 @@ export function ScheduleSection() {
               Sun · ૨૧ ફેબ્રુ.
             </span>
           </div>
-          <div className="gu-text" style={{ fontSize: 20, fontWeight: 700, marginTop: 4, color: '#ffffff' }}>
+          <div className="gu-text" style={{ fontSize: 21, fontWeight: 700, marginTop: 4, color: '#ffffff' }}>
             {weddingEvent.nameGu}
           </div>
           <div style={{ fontSize: 13.5, color: '#e6dcc8', marginTop: 2 }}>
@@ -175,7 +176,7 @@ export function ScheduleSection() {
           </div>
         </div>
 
-        {/* Day filter tabs */}
+        {/* Minimalist brass-bordered day tabs */}
         <div
           role="tablist"
           aria-label="Filter wedding events by day"
@@ -185,8 +186,9 @@ export function ScheduleSection() {
             gap: 6,
             padding: 4,
             borderRadius: 12,
-            background: '#e5dcc8',
-            marginBottom: 16,
+            background: 'rgba(181, 138, 74, 0.14)',
+            border: '0.5px solid rgba(181, 138, 74, 0.4)',
+            marginBottom: 18,
           }}
         >
           {[
@@ -203,13 +205,13 @@ export function ScheduleSection() {
                 type="button"
                 onClick={() => setDayFilter(tab.key as typeof dayFilter)}
                 style={{
-                  border: 0,
-                  borderRadius: 9,
+                  border: active ? '0.5px solid rgba(181, 138, 74, 0.65)' : '0.5px solid transparent',
+                  borderRadius: 8,
                   padding: '8px 6px',
                   cursor: 'pointer',
                   background: active ? '#f7f2e7' : 'transparent',
                   color: active ? '#b83227' : '#5a4e42',
-                  boxShadow: active ? '0 2px 8px rgba(35, 28, 22, 0.1)' : 'none',
+                  boxShadow: active ? '0 3px 10px rgba(35, 28, 22, 0.08)' : 'none',
                   fontWeight: active ? 700 : 500,
                 }}
               >
@@ -220,21 +222,21 @@ export function ScheduleSection() {
           })}
         </div>
 
-        {/* Selectable HTML Ceremony Cards */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {/* Heirloom Printed Ceremony Cards */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {filtered.map((ev) => (
             <article
               key={ev.id}
               style={{
                 background: '#f7f2e7',
-                border: '1px solid rgba(181, 138, 74, 0.45)',
-                borderRadius: 16,
-                padding: '15px 15px 14px',
-                boxShadow: '0 8px 22px rgba(35, 28, 22, 0.06)',
+                border: '0.5px solid rgba(181, 138, 74, 0.6)',
+                borderRadius: 12,
+                padding: '16px 16px 14px',
+                boxShadow: '0 10px 26px rgba(35, 28, 22, 0.06)',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: '#1a4a46', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                <span style={{ fontSize: 10.5, fontWeight: 700, color: '#1a4a46', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                   {ev.chapterRef} · {ev.dayLabel}
                 </span>
                 <span
@@ -245,7 +247,8 @@ export function ScheduleSection() {
                     fontSize: 12,
                     fontWeight: 700,
                     color: '#b83227',
-                    background: 'rgba(184, 50, 39, 0.08)',
+                    border: '0.5px solid rgba(184, 50, 39, 0.35)',
+                    background: 'rgba(184, 50, 39, 0.06)',
                     padding: '3px 9px',
                     borderRadius: 999,
                   }}
@@ -258,21 +261,23 @@ export function ScheduleSection() {
               <h3 className="gu-text" style={{ margin: '6px 0 0', fontSize: 20, color: '#182538', fontWeight: 700 }}>
                 {ev.nameGu}
               </h3>
-              <div style={{ fontSize: 14, fontWeight: 600, color: '#7d5b28', marginTop: -2 }}>{ev.nameEn}</div>
+              <div className="en-display" style={{ fontSize: 16, fontStyle: 'italic', fontWeight: 600, color: '#7d5b28', marginTop: -2 }}>
+                {ev.nameEn}
+              </div>
               <div className="gu-ui" style={{ fontSize: 12.5, color: '#5a4e42', marginTop: 2 }}>
                 {ev.timeGu}
               </div>
 
-              <p style={{ margin: '8px 0', fontSize: 13, lineHeight: 1.5, color: '#3b3229' }}>{ev.shortNote}</p>
+              <p style={{ margin: '8px 0 10px', fontSize: 13, lineHeight: 1.5, color: '#3b3229' }}>{ev.shortNote}</p>
 
               <div
                 style={{
                   background: '#efe9db',
-                  borderRadius: 10,
-                  padding: '9px 11px',
+                  borderRadius: 8,
+                  padding: '10px 11px',
                   fontSize: 12.5,
                   color: '#231c16',
-                  border: '1px solid rgba(181, 138, 74, 0.25)',
+                  border: '0.5px solid rgba(181, 138, 74, 0.35)',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
@@ -287,26 +292,25 @@ export function ScheduleSection() {
                 </div>
               </div>
 
-              {/* Action row: Directions ONLY if real destination is configured + Copy & Calendar */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10, alignItems: 'center' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12, alignItems: 'center' }}>
                 {ev.directionsUrl ? (
                   <a
                     href={ev.directionsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="pill-btn pill-btn-primary"
-                    style={{ fontSize: 12 }}
+                    className="kankotri-btn kankotri-btn-crimson"
+                    style={{ fontSize: 12, padding: '7px 13px' }}
                   >
-                    <ExternalLink size={13} />
+                    <ExternalLink size={12} />
                     Directions · રસ્તો જુઓ
                   </a>
                 ) : (
                   <span
                     style={{
                       fontSize: 11,
-                      padding: '5px 9px',
+                      padding: '5px 10px',
                       borderRadius: 999,
-                      background: 'rgba(181, 138, 74, 0.14)',
+                      border: '0.5px solid rgba(181, 138, 74, 0.45)',
                       color: '#6b532f',
                     }}
                   >
@@ -317,20 +321,20 @@ export function ScheduleSection() {
                 <button
                   type="button"
                   onClick={() => handleCopyVenue(ev)}
-                  className="pill-btn pill-btn-ghost"
-                  style={{ fontSize: 12, color: '#231c16' }}
+                  className="kankotri-btn kankotri-btn-brass"
+                  style={{ fontSize: 12, padding: '7px 12px' }}
                 >
-                  {copiedId === ev.id ? <Check size={13} color="#1a4a46" /> : <Copy size={13} />}
+                  {copiedId === ev.id ? <Check size={12} color="#1a4a46" /> : <Copy size={12} />}
                   {copiedId === ev.id ? 'Copied' : 'Copy Details'}
                 </button>
 
                 <button
                   type="button"
                   onClick={() => downloadIcsForEvent(ev)}
-                  className="pill-btn pill-btn-ghost"
-                  style={{ fontSize: 12, color: '#231c16' }}
+                  className="kankotri-btn kankotri-btn-brass"
+                  style={{ fontSize: 12, padding: '7px 12px' }}
                 >
-                  <Calendar size={13} />
+                  <Calendar size={12} />
                   Add .ics
                 </button>
               </div>
