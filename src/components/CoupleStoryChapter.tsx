@@ -1,24 +1,71 @@
+import { useState } from 'react';
+import { ChevronDown, ChevronUp, Pause, Play, Sparkles } from 'lucide-react';
 import { weddingData } from '../data/weddingData';
+import { TwistedSilkCord } from './RooftopToFamilyStage';
 
 interface CoupleStoryChapterProps {
   reducedMotion?: boolean;
+  onFilmPlayingChange?: (playing: boolean) => void;
 }
 
 const GUJARATI_NUMERALS = ['૦૧', '૦૨', '૦૩'];
 
 /**
- * Chapter 04: Editorial Heirloom Couple Spread (v4).
- * Connects directly below Ch. 03's vertical center crimson-ivory thread on matching
- * cotton-rag paper. Content is always immediately crisp & legible (never hidden behind
- * late scroll-reveal triggers) with top clearance below the fixed crest bar.
+ * Hairline brass-kanku knot ornament tying album plates sparsely to the center stitch.
  */
-export function CoupleStoryChapter(_props: CoupleStoryChapterProps) {
-  const { couple, storyMoments } = weddingData;
+function ThreadBinduKnot() {
+  return (
+    <div
+      aria-hidden="true"
+      style={{
+        width: 10,
+        height: 10,
+        borderRadius: '50%',
+        background: 'radial-gradient(circle at 35% 35%, #f2d590, #b83227)',
+        border: '1.5px solid #f7f2e7',
+        boxShadow: '0 2px 8px rgba(35, 28, 22, 0.24)',
+      }}
+    />
+  );
+}
+
+/**
+ * Chapter 04: Tactile Heirloom Family Album, Tucked ટહુકો Card & On-Demand Living Film.
+ * Follows immediately after RooftopToFamilyStage settles Meera & Aarav on either side of
+ * the joined silk thread — zero duplicate couple header, face-safe 3:4 crops, sparse
+ * stitch ties between pages, interactive pocket Tahuko slip, and lazy-mounted film reel.
+ */
+export function CoupleStoryChapter({
+  reducedMotion = false,
+  onFilmPlayingChange,
+}: CoupleStoryChapterProps) {
+  const { couple, storyMoments, tahuko, storyFilm } = weddingData;
+
+  const [tahukoOpen, setTahukoOpen] = useState(Boolean(reducedMotion));
+  const [filmMounted, setFilmMounted] = useState(false);
+  const [filmPlaying, setFilmPlaying] = useState(false);
+
+  const handleStartFilm = () => {
+    setFilmMounted(true);
+    setFilmPlaying(true);
+    onFilmPlayingChange?.(true);
+  };
+
+  const handleCloseFilm = () => {
+    setFilmMounted(false);
+    setFilmPlaying(false);
+    onFilmPlayingChange?.(false);
+  };
+
+  const handleVideoState = (playing: boolean) => {
+    setFilmPlaying(playing);
+    onFilmPlayingChange?.(playing);
+  };
 
   return (
     <section
       id="story"
-      aria-label="Couple Story — Meera and Aarav"
+      aria-label="Family Album — Meera and Aarav"
       style={{
         position: 'relative',
         overflowX: 'clip',
@@ -27,7 +74,7 @@ export function CoupleStoryChapter(_props: CoupleStoryChapterProps) {
         backgroundRepeat: 'repeat-y',
         backgroundSize: '100% auto',
         backgroundPosition: 'top center',
-        paddingTop: 'max(74px, calc(env(safe-area-inset-top) + 60px))',
+        paddingTop: 12,
         paddingBottom: 68,
         paddingInline: 18,
       }}
@@ -39,143 +86,279 @@ export function CoupleStoryChapter(_props: CoupleStoryChapterProps) {
         aria-hidden="true"
       />
 
-      {/* Editorial Couple Header floating gently on cotton-rag backdrop */}
+      {/* Continuity stitch entering directly from Family Card spine above */}
       <div
+        aria-hidden="true"
         style={{
           position: 'relative',
           zIndex: 5,
-          background: 'radial-gradient(ellipse at center, rgba(247,242,231,0.97) 58%, rgba(247,242,231,0.82) 100%)',
-          borderTop: '0.5px solid rgba(181, 138, 74, 0.58)',
-          borderBottom: '0.5px solid rgba(181, 138, 74, 0.58)',
-          padding: '22px 14px 20px',
-          textAlign: 'center',
-          marginBottom: 40,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          marginBottom: 14,
         }}
       >
-        <div style={{ fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b83227', fontWeight: 700 }}>
-          Chapter IV · વર–કન્યા પરિચય
-        </div>
-
-        <h2 className="gu-text" style={{ margin: '6px 0 0', fontSize: 30, color: '#182538', fontWeight: 700 }}>
-          {couple.namesGu}
-        </h2>
-        <div className="en-display" style={{ fontSize: 22, fontStyle: 'italic', color: '#7d5b28', marginTop: -4 }}>
-          {couple.namesEn}
-        </div>
-
-        <div className="editorial-rule" style={{ marginBlock: 14 }}>
-          <span className="editorial-diamond" />
-        </div>
-
-        {/* Flanking bride & groom lineage aligned along the central physical thread */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: 16,
-            textAlign: 'center',
-          }}
-        >
-          <div style={{ paddingRight: 4 }}>
-            <div className="gu-ui" style={{ fontWeight: 700, fontSize: 14.5, color: '#b83227' }}>
-              કન્યા · {couple.bride.firstGu}
-            </div>
-            <div className="en-display" style={{ fontWeight: 600, fontSize: 16, color: '#231c16' }}>
-              {couple.bride.fullEn}
-            </div>
-            <p className="gu-ui" style={{ fontSize: 11.5, color: '#5a4e42', margin: '4px 0 2px' }}>
-              {couple.bride.parentsGu}
-            </p>
-            <p style={{ fontSize: 11, color: '#6b5b4b', margin: 0, lineHeight: 1.4 }}>{couple.bride.parentsEn}</p>
-          </div>
-
-          <div style={{ paddingLeft: 4 }}>
-            <div className="gu-ui" style={{ fontWeight: 700, fontSize: 14.5, color: '#1a4a46' }}>
-              વરરાજા · {couple.groom.firstGu}
-            </div>
-            <div className="en-display" style={{ fontWeight: 600, fontSize: 16, color: '#231c16' }}>
-              {couple.groom.fullEn}
-            </div>
-            <p className="gu-ui" style={{ fontSize: 11.5, color: '#5a4e42', margin: '4px 0 2px' }}>
-              {couple.groom.parentsGu}
-            </p>
-            <p style={{ fontSize: 11, color: '#6b5b4b', margin: 0, lineHeight: 1.4 }}>{couple.groom.parentsEn}</p>
-          </div>
-        </div>
+        <TwistedSilkCord height={28} />
+        <ThreadBinduKnot />
       </div>
 
-      {/* Three Heirloom Museum-Matted Couple Portraits */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 40, position: 'relative', zIndex: 5 }}>
+      {/* Three Face-Safe 3:4 Family Album Pages + Sparse Dori Ties + Tucked ટહુકો + Couple Film */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 0, position: 'relative', zIndex: 5 }}>
         {storyMoments.map((moment, idx) => (
-          <article key={moment.id} style={{ position: 'relative' }}>
-            {/* Tiny kanku-brass knot tying mat cleanly to the central thread */}
-            <div
-              aria-hidden="true"
-              style={{
-                width: 10,
-                height: 10,
-                borderRadius: '50%',
-                background: 'radial-gradient(circle at 35% 35%, #f2d590, #b83227)',
-                border: '1.5px solid #f7f2e7',
-                boxShadow: '0 2px 8px rgba(35, 28, 22, 0.28)',
-                margin: '0 auto 10px',
-              }}
-            />
-
-            <div
-              style={{
-                background: '#f7f2e7',
-                padding: '10px 10px 14px',
-                border: '0.5px solid rgba(181, 138, 74, 0.65)',
-                boxShadow: '0 16px 34px rgba(24, 37, 56, 0.12)',
-              }}
-            >
+          <div key={moment.id}>
+            <article style={{ position: 'relative' }}>
               <div
                 style={{
-                  position: 'relative',
-                  width: '100%',
-                  aspectRatio: '3 / 4',
-                  overflow: 'hidden',
-                  border: '0.5px solid rgba(181, 138, 74, 0.35)',
+                  background: '#f7f2e7',
+                  padding: '10px 10px 15px',
+                  border: '0.5px solid rgba(181, 138, 74, 0.65)',
+                  boxShadow: '0 16px 34px rgba(24, 37, 56, 0.11)',
                 }}
               >
-                <img
-                  src={moment.image}
-                  alt={`${moment.titleEn} — ${couple.namesEn}`}
-                  loading="lazy"
-                  decoding="async"
+                <div
                   style={{
+                    position: 'relative',
                     width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    objectPosition: moment.focalPoint,
-                    display: 'block',
+                    aspectRatio: '3 / 4',
+                    overflow: 'hidden',
+                    border: '0.5px solid rgba(181, 138, 74, 0.35)',
+                    backgroundColor: '#e9dfd0',
                   }}
-                />
-              </div>
-
-              <div style={{ paddingTop: 12, paddingInline: 4, textAlign: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                  <span className="gu-ui" style={{ fontSize: 12, fontWeight: 700, color: '#b58a4a' }}>
-                    {GUJARATI_NUMERALS[idx] ?? ''}
-                  </span>
-                  <span style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#b83227', fontWeight: 700 }}>
-                    {moment.yearTag}
-                  </span>
+                >
+                  {idx === 1 && filmMounted ? (
+                    <>
+                      <video
+                        src={storyFilm.videoSrc}
+                        poster={storyFilm.posterSrc}
+                        controls
+                        autoPlay
+                        playsInline
+                        preload="metadata"
+                        onPlay={() => handleVideoState(true)}
+                        onPause={() => handleVideoState(false)}
+                        onEnded={() => handleVideoState(false)}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          objectPosition: '50% 25%',
+                          display: 'block',
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleCloseFilm}
+                        className="kankotri-btn kankotri-btn-brass"
+                        style={{
+                          position: 'absolute',
+                          top: 10,
+                          right: 10,
+                          padding: '5px 10px',
+                          fontSize: 11,
+                        }}
+                        aria-label="Close video and return to still portrait"
+                      >
+                        {filmPlaying ? <Pause size={12} /> : <Play size={12} />}
+                        <span>Still Portrait</span>
+                      </button>
+                    </>
+                  ) : (
+                    <img
+                      src={moment.image}
+                      alt={`${moment.titleEn} — ${couple.namesEn}`}
+                      loading="lazy"
+                      decoding="async"
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        objectPosition: moment.focalPoint,
+                        display: 'block',
+                      }}
+                    />
+                  )}
                 </div>
 
-                <h3 className="gu-text" style={{ margin: '2px 0 0', fontSize: 20, color: '#182538', fontWeight: 700 }}>
-                  {moment.titleGu}
-                </h3>
-                <div className="en-display" style={{ fontSize: 16, fontStyle: 'italic', color: '#7d5b28', marginTop: -2 }}>
-                  {moment.titleEn}
+                <div style={{ paddingTop: 12, paddingInline: 6, textAlign: 'center' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                    <span className="gu-ui" style={{ fontSize: 12, fontWeight: 700, color: '#b58a4a' }}>
+                      {GUJARATI_NUMERALS[idx] ?? ''}
+                    </span>
+                    <span style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#b83227', fontWeight: 700 }}>
+                      {moment.yearTag}
+                    </span>
+                  </div>
+
+                  <h3 className="gu-text" style={{ margin: '2px 0 0', fontSize: 20, color: '#182538', fontWeight: 700 }}>
+                    {moment.titleGu}
+                  </h3>
+                  <div className="en-display" style={{ fontSize: 16, fontStyle: 'italic', color: '#7d5b28', marginTop: -2 }}>
+                    {moment.titleEn}
+                  </div>
+                  <p className="readable-copy" style={{ margin: '6px auto 0', maxWidth: 320, color: '#5a4e42' }}>
+                    {moment.caption}
+                  </p>
+
+                  {/* Unobstructed Play control directly beneath Page II portrait (zero overlay over faces!) */}
+                  {idx === 1 && !filmMounted && (
+                    <div style={{ marginTop: 12 }}>
+                      <button
+                        type="button"
+                        onClick={handleStartFilm}
+                        className="kankotri-btn kankotri-btn-crimson"
+                        style={{ padding: '9px 18px', fontSize: 12.5 }}
+                        aria-label={`Play ${storyFilm.titleEn} video reel`}
+                      >
+                        <Play size={13} fill="currentColor" />
+                        <span>Play Living Moment · {storyFilm.durationLabel}</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <p style={{ margin: '6px auto 0', maxWidth: 320, fontSize: 12.5, lineHeight: 1.55, color: '#5a4e42' }}>
-                  {moment.caption}
-                </p>
               </div>
-            </div>
-          </article>
+            </article>
+
+            {/* Sparse dori stitch + Tucked Interactive ટહુકો Keepsake Card after Page I */}
+            {idx === 0 && (
+              <>
+                <div
+                  aria-hidden="true"
+                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBlock: 2 }}
+                >
+                  <TwistedSilkCord height={26} />
+                  <ThreadBinduKnot />
+                </div>
+
+                <aside
+                  aria-label="Tahuko personal note keepsake"
+                  style={{
+                    position: 'relative',
+                    background: 'linear-gradient(155deg, #fbf7ec 0%, #f1e8d4 100%)',
+                    border: '0.5px solid rgba(181, 138, 74, 0.72)',
+                    borderLeft: '3px solid #9c2219',
+                    borderRadius: 6,
+                    padding: '14px 16px',
+                    boxShadow: '0 12px 26px rgba(24, 37, 56, 0.1)',
+                    textAlign: 'left',
+                  }}
+                >
+                  {/* Decorative dori stitch loop along top-left corner edge of the tucked slip */}
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      top: -7,
+                      left: 14,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      background: '#f7f2e7',
+                      padding: '1px 8px',
+                      borderRadius: 999,
+                      border: '0.5px solid rgba(181, 138, 74, 0.7)',
+                      fontSize: 9.5,
+                      fontWeight: 700,
+                      letterSpacing: '0.12em',
+                      textTransform: 'uppercase',
+                      color: '#b83227',
+                    }}
+                  >
+                    <Sparkles size={10} />
+                    <span>Tucked Card</span>
+                  </div>
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      marginTop: 4,
+                    }}
+                  >
+                    <div>
+                      <div className="gu-ui" style={{ fontSize: 14.5, fontWeight: 700, color: '#9c2219' }}>
+                        {tahuko.labelGu}
+                      </div>
+                      <div className="en-display" style={{ fontSize: 13.5, fontStyle: 'italic', color: '#7d5b28' }}>
+                        {tahuko.labelEn}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setTahukoOpen((v) => !v)}
+                      aria-expanded={tahukoOpen}
+                      className="kankotri-btn kankotri-btn-brass"
+                      style={{ padding: '6px 11px', fontSize: 11.5, flexShrink: 0 }}
+                    >
+                      <span>{tahukoOpen ? 'સંતાડો · Fold' : 'વાંચો · Unfold'}</span>
+                      {tahukoOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                    </button>
+                  </div>
+
+                  {/* Peeking Gujarati whisper even when folded; opens smoothly on click */}
+                  <p
+                    className="gu-text"
+                    style={{
+                      margin: '8px 0 0',
+                      fontSize: 14,
+                      color: '#182538',
+                      fontWeight: 600,
+                    }}
+                  >
+                    “{tahuko.quoteGu}”
+                  </p>
+
+                  {tahukoOpen && (
+                    <div
+                      style={{
+                        marginTop: 8,
+                        paddingTop: 8,
+                        borderTop: '0.5px dashed rgba(181, 138, 74, 0.55)',
+                      }}
+                    >
+                      <p
+                        className="en-display"
+                        style={{
+                          margin: 0,
+                          fontSize: 15,
+                          fontStyle: 'italic',
+                          color: '#5a4e42',
+                          lineHeight: 1.48,
+                        }}
+                      >
+                        {tahuko.quoteEn}
+                      </p>
+                      <div
+                        className="gu-ui"
+                        style={{
+                          marginTop: 6,
+                          fontSize: 12,
+                          fontWeight: 700,
+                          color: '#9c2219',
+                          textAlign: 'right',
+                        }}
+                      >
+                        {tahuko.coupleSignGu}
+                      </div>
+                    </div>
+                  )}
+                </aside>
+              </>
+            )}
+
+            {/* Stitch connector between Page II and Page III */}
+            {idx === 1 ? (
+              <div
+                aria-hidden="true"
+                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBlock: 2 }}
+              >
+                <TwistedSilkCord height={28} />
+                <ThreadBinduKnot />
+              </div>
+            ) : null}
+          </div>
         ))}
       </div>
     </section>

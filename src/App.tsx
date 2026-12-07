@@ -1,4 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowDown,
   ArrowUp,
@@ -15,27 +17,57 @@ import { weddingData } from './data/weddingData';
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion';
 import { SoundSceneKey, useAmbientAudio } from './hooks/useAmbientAudio';
 import { SequenceStage } from './components/SequenceStage';
+import { RooftopToFamilyStage, TwistedSilkCord } from './components/RooftopToFamilyStage';
 import { CoupleStoryChapter } from './components/CoupleStoryChapter';
 import { PatolaWipeSection } from './components/PatolaWipeSection';
 import { ScheduleSection } from './components/ScheduleSection';
 import { QuickScheduleModal } from './components/QuickScheduleModal';
 
-const ThreadMotifCanvas = lazy(() =>
-  import('./components/ThreadMotifCanvas').then((m) => ({ default: m.ThreadMotifCanvas }))
+const CoverTactileCanvas = lazy(() =>
+  import('./components/CoverTactileCanvas').then((m) => ({ default: m.CoverTactileCanvas }))
 );
+const StudioRoute = lazy(() =>
+  import('./components/StudioRoute').then((m) => ({ default: m.StudioRoute }))
+);
+
+gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
 export default function App() {
+  const isStudioRoute =
+    typeof window !== 'undefined' && window.location.pathname.startsWith('/studio');
+
+  if (isStudioRoute) {
+    return (
+      <Suspense
+        fallback={
+          <div className="cotton-grain" style={{ minHeight: '100svh', display: 'grid', placeItems: 'center', color: '#7d5b28' }}>
+            Loading Kankotri Studio...
+          </div>
+        }
+      >
+        <StudioRoute />
+      </Suspense>
+    );
+  }
+
+  return <GuestInvitationView />;
+}
+
+type DockSection = 'cover' | 'story' | 'schedule' | 'venues';
+
+function GuestInvitationView() {
   const reducedMotion = usePrefersReducedMotion();
 
-  const scrollProgressRef = useRef(0);
-
-  // Imperative overlay refs — driven smoothly at 60/120fps without triggering root React re-renders
+  const shellRef = useRef<HTMLElement | null>(null);
+  const coverProgressRef = useRef(0);
   const ch01TopTitleRef = useRef<HTMLDivElement | null>(null);
   const ch01InnerCardRef = useRef<HTMLDivElement | null>(null);
+  const ch01WaxSealRef = useRef<HTMLButtonElement | null>(null);
   const ch06PlateRef = useRef<HTMLDivElement | null>(null);
   const ch07PlateRef = useRef<HTMLDivElement | null>(null);
   const ch09KnotRef = useRef<HTMLDivElement | null>(null);
@@ -50,121 +82,163 @@ export default function App() {
   const [isNocturnal, setIsNocturnal] = useState(false);
   const [mountThreeLayer, setMountThreeLayer] = useState(false);
   const [quickModalOpen, setQuickModalOpen] = useState(false);
+  const [filmPlaying, setFilmPlaying] = useState(false);
+  const [dockOverCompactContent, setDockOverCompactContent] = useState(true);
+  const [activeDockTab, setActiveDockTab] = useState<DockSection>('cover');
+  const [aPlusMode, setAPlusMode] = useState(false);
   const [audioScene, setAudioScene] = useState<SoundSceneKey>('kankotri');
   const [copiedInvite, setCopiedInvite] = useState(false);
 
   const { soundEnabled, toggleSound } = useAmbientAudio(audioScene);
 
-  // Defer WebGL initialization safely past first fold settle so opening interaction stays glitch-free
+  // Personalized guest name via ?to= or ?guest=
+  const guestParam =
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('to') ||
+        new URLSearchParams(window.location.search).get('guest')
+      : null;
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('a-plus-mode', aPlusMode);
+  }, [aPlusMode]);
+
   useEffect(() => {
     if (reducedMotion) return;
-    let cancelled = false;
-    const mount = () => {
-      if (!cancelled) setMountThreeLayer(true);
-    };
-    const tId = window.setTimeout(mount, 1450);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(tId);
-    };
+    const tId = window.setTimeout(() => setMountThreeLayer(true), 600);
+    return () => window.clearTimeout(tId);
   }, [reducedMotion]);
 
-  // Desktop-only smooth mouse-wheel smoothing (mobile touch uses native GPU compositor scrolling directly)
+  // Refresh ScrollTrigger ONLY on horizontal shell width changes (eliminates 360<->390 right pin gap while avoiding URL bar resize jumps)
+  useEffect(() => {
+    const shell = shellRef.current;
+    if (!shell || typeof ResizeObserver === 'undefined') return;
+    let lastW = Math.round(shell.getBoundingClientRect().width);
+    const ro = new ResizeObserver((entries) => {
+      const nextW = Math.round(entries[0]?.contentRect.width ?? lastW);
+      if (Math.abs(nextW - lastW) > 2) {
+        lastW = nextW;
+        ScrollTrigger.refresh(true);
+      }
+    });
+    ro.observe(shell);
+    return () => ro.disconnect();
+  }, []);
+
+  // Unified GSAP + Desktop-only Lenis clock (keeps mobile native touch responsive!)
   useEffect(() => {
     if (reducedMotion) return;
     const isFinePointer = window.matchMedia?.('(pointer: fine)').matches;
-    if (!isFinePointer) return;
+    if (!isFinePointer) {
+      const onResize = () => ScrollTrigger.refresh();
+      window.addEventListener('orientationchange', onResize, { passive: true });
+      return () => window.removeEventListener('orientationchange', onResize);
+    }
 
     let destroyed = false;
-    let cleanupLenis: (() => void) | undefined;
+    let cleanup: (() => void) | undefined;
 
     import('lenis').then(({ default: Lenis }) => {
       if (destroyed) return;
       const lenis = new Lenis({ duration: 1.05, smoothWheel: true, syncTouch: false });
-      let raf = 0;
-      const onFrame = (time: number) => {
-        if (destroyed) return;
-        lenis.raf(time);
-        raf = requestAnimationFrame(onFrame);
-      };
-      raf = requestAnimationFrame(onFrame);
-      cleanupLenis = () => {
-        cancelAnimationFrame(raf);
+      lenis.on('scroll', ScrollTrigger.update);
+      const tick = (time: number) => lenis.raf(time * 1000);
+      gsap.ticker.add(tick);
+      gsap.ticker.lagSmoothing(0);
+      cleanup = () => {
+        gsap.ticker.remove(tick);
         lenis.destroy();
       };
     });
 
     return () => {
       destroyed = true;
-      cleanupLenis?.();
+      cleanup?.();
     };
   }, [reducedMotion]);
 
-  // Lightweight global chapter/theme tracker (updates state ONLY on discrete section changes)
   useEffect(() => {
-    let rafId = 0;
-
-    const evaluateActiveTheme = () => {
-      rafId = 0;
-      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      scrollProgressRef.current = clamp01(window.scrollY / maxScroll);
-
-      const midY = (window.innerHeight || 800) * 0.45;
-      const checkIds: { id: string; night: boolean | 'courtyard'; audio: SoundSceneKey }[] = [
-        { id: 'blessings', night: false, audio: 'mandap' },
-        { id: 'schedule', night: false, audio: 'mandap' },
-        { id: 'mandap-scene', night: true, audio: 'mandap' },
-        { id: 'jaan-scene', night: true, audio: 'jaan' },
-        { id: 'courtyard-scene', night: 'courtyard', audio: 'morning' },
-        { id: 'family-scene', night: false, audio: 'morning' },
-        { id: 'story', night: false, audio: 'morning' },
-        { id: 'kites-scene', night: false, audio: 'morning' },
-        { id: 'ganesh-scene', night: false, audio: 'kankotri' },
-        { id: 'top', night: false, audio: 'kankotri' },
-      ];
-
-      for (const item of checkIds) {
-        const el = document.getElementById(item.id);
-        if (!el) continue;
-        const r = el.getBoundingClientRect();
-        if (r.top <= midY && r.bottom >= midY) {
-          const nextNight = item.night === 'courtyard' ? courtyardNightRef.current : item.night;
-          const nextAudio = item.night === 'courtyard' && courtyardNightRef.current ? 'jaan' : item.audio;
-          setIsNocturnal((prev) => (prev === nextNight ? prev : nextNight));
-          setAudioScene((prev) => (prev === nextAudio ? prev : nextAudio));
-          break;
+    const refreshId = window.setTimeout(() => {
+      ScrollTrigger.refresh();
+      const rawHash = window.location.hash?.replace(/^#/, '');
+      if (rawHash) {
+        const el = document.getElementById(rawHash);
+        if (el) {
+          const y = el.getBoundingClientRect().top + window.scrollY;
+          window.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
         }
       }
-    };
+    }, 320);
 
-    const onScroll = () => {
-      if (!rafId) rafId = requestAnimationFrame(evaluateActiveTheme);
-    };
+    const ctx = gsap.context(() => {
+      const bindRange = (
+        id: string,
+        night: boolean | 'courtyard',
+        audio: SoundSceneKey,
+        dockSection: DockSection,
+        yieldDock = false
+      ) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const apply = () => {
+          const nextNight = night === 'courtyard' ? courtyardNightRef.current : night;
+          setIsNocturnal(nextNight);
+          setAudioScene(audio);
+          setActiveDockTab(dockSection);
+          setDockOverCompactContent(yieldDock);
+        };
+        ScrollTrigger.create({
+          trigger: el,
+          start: 'top center',
+          end: 'bottom center',
+          onEnter: apply,
+          onEnterBack: apply,
+        });
+      };
 
-    evaluateActiveTheme();
-    window.addEventListener('scroll', onScroll, { passive: true });
+      bindRange('top', false, 'kankotri', 'cover', true);
+      bindRange('ganesh-scene', false, 'kankotri', 'story', true);
+      bindRange('kites-scene', false, 'morning', 'story', false);
+      bindRange('story', false, 'morning', 'story', false);
+      bindRange('family-scene', false, 'morning', 'story', false);
+      bindRange('courtyard-scene', 'courtyard', 'morning', 'story', false);
+      bindRange('jaan-scene', true, 'jaan', 'story', false);
+      bindRange('mandap-scene', true, 'mandap', 'story', true);
+      bindRange('schedule', false, 'mandap', 'schedule', false);
+      bindRange('venues', false, 'mandap', 'venues', false);
+      bindRange('blessings', false, 'mandap', 'schedule', false);
+    });
+
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      if (rafId) cancelAnimationFrame(rafId);
+      window.clearTimeout(refreshId);
+      ctx.revert();
     };
   }, []);
 
-  // Imperative 60/120fps overlay choreography callbacks (ZERO continuous React state updates!)
   const handleCh01Scrub = useCallback((d: number) => {
+    coverProgressRef.current = d;
+
+    // Fade & lift seal button out immediately as cord releases [0..0.14]
+    if (ch01WaxSealRef.current) {
+      const sealOp = d <= 0.04 ? 1 : clamp01(1 - (d - 0.04) / 0.12);
+      ch01WaxSealRef.current.style.opacity = sealOp.toFixed(3);
+      ch01WaxSealRef.current.style.pointerEvents = sealOp > 0.2 ? 'auto' : 'none';
+      ch01WaxSealRef.current.tabIndex = sealOp > 0.2 ? 0 : -1;
+    }
+
     const titleOut = clamp01(1 - (d - 0.16) / 0.24);
     if (ch01TopTitleRef.current) {
       ch01TopTitleRef.current.style.opacity = titleOut.toFixed(3);
       ch01TopTitleRef.current.style.transform = `translate3d(0, ${(-(1 - titleOut) * 14).toFixed(1)}px, 0)`;
     }
 
-    const innerIn = clamp01((d - 0.48) / 0.14);
+    const innerIn = clamp01((d - 0.56) / 0.16);
     if (ch01InnerCardRef.current) {
       ch01InnerCardRef.current.style.opacity = innerIn.toFixed(3);
       const s = 0.94 + innerIn * 0.06;
-      ch01InnerCardRef.current.style.transform = `scale3d(${s.toFixed(3)}, ${s.toFixed(3)}, 1)`;
+      ch01InnerCardRef.current.style.transform = `translate3d(0, -50%, 0) scale3d(${s.toFixed(3)}, ${s.toFixed(3)}, 1)`;
     }
 
-    const openedNow = d >= 0.50;
+    const openedNow = d >= 0.62;
     if (openedNow !== envelopeOpenedRef.current) {
       envelopeOpenedRef.current = openedNow;
       setEnvelopeOpened(openedNow);
@@ -172,16 +246,11 @@ export default function App() {
   }, []);
 
   const handleCourtyardScrub = useCallback((d: number) => {
-    // Clean non-overlapping crossfade: Ch.06 out by 0.39 -> quiet glow gap -> Ch.07 in from 0.46 to 0.56
     const ch06Op = d <= 0.30 ? 1 : clamp01(1 - (d - 0.30) / 0.09);
     const ch07Op = d < 0.46 ? 0 : clamp01((d - 0.46) / 0.10);
 
-    if (ch06PlateRef.current) {
-      ch06PlateRef.current.style.opacity = ch06Op.toFixed(3);
-    }
-    if (ch07PlateRef.current) {
-      ch07PlateRef.current.style.opacity = ch07Op.toFixed(3);
-    }
+    if (ch06PlateRef.current) ch06PlateRef.current.style.opacity = ch06Op.toFixed(3);
+    if (ch07PlateRef.current) ch07PlateRef.current.style.opacity = ch07Op.toFixed(3);
 
     const nightNow = d >= 0.42;
     if (nightNow !== courtyardNightRef.current) {
@@ -193,7 +262,6 @@ export default function App() {
   }, []);
 
   const handleMandapScrub = useCallback((d: number) => {
-    // Clean non-overlapping crossfade: Knot out by 0.36 -> firelight glow -> Muhurat in from 0.41 to 0.52
     const knotOp = d <= 0.28 ? 1 : clamp01(1 - (d - 0.28) / 0.08);
     const mandapOp = d < 0.41 ? 0 : clamp01((d - 0.41) / 0.11);
     const bottomOp = 0.72 + mandapOp * 0.28;
@@ -214,18 +282,14 @@ export default function App() {
     [reducedMotion]
   );
 
-  // Tapping Open Invite smoothly unfolds Ch.01 runway (landing squarely inside the opened kankotri)
+  // Triggered identically by tapping either the burgundy Wax Seal or Open Invite button!
   const handleOpenEnvelope = useCallback(() => {
-    const heroEl = document.getElementById('top');
-    if (!heroEl) return;
     if (reducedMotion) {
       scrollToTarget('ganesh-scene');
       return;
     }
-    const vh = document.documentElement.clientHeight || window.innerHeight || 800;
-    const travel = Math.max(vh * 0.85, heroEl.getBoundingClientRect().height - vh);
-    const targetY = Math.round(heroEl.getBoundingClientRect().top + window.scrollY + travel * 0.82);
-    window.scrollTo({ top: targetY, behavior: 'smooth' });
+    const unfoldTargetY = Math.round(window.innerHeight * 1.12);
+    window.scrollTo({ top: unfoldTargetY, behavior: 'smooth' });
   }, [reducedMotion, scrollToTarget]);
 
   const handleShareInvite = async () => {
@@ -236,7 +300,7 @@ export default function App() {
         await navigator.share({ title: weddingData.brand.gujaratiTitle, text: shareText, url });
         return;
       } catch {
-        // Fallback to clipboard
+        // Fallback
       }
     }
     try {
@@ -253,18 +317,6 @@ export default function App() {
 
   return (
     <>
-      {/* Deferred Lightweight 3D WebGL Bokeh & Braided Ribbon Layer */}
-      {mountThreeLayer && (
-        <Suspense fallback={null}>
-          <ThreadMotifCanvas
-            scrollProgressRef={scrollProgressRef}
-            isNocturnal={isNocturnal}
-            reducedMotion={reducedMotion}
-          />
-        </Suspense>
-      )}
-
-      {/* Minimalist Frosted Header Bar */}
       <header className={`top-crest-bar ${isNocturnal ? 'is-nocturnal' : ''}`}>
         <a
           href="#top"
@@ -317,10 +369,11 @@ export default function App() {
         open={quickModalOpen}
         onClose={() => setQuickModalOpen(false)}
         onJumpToFullSchedule={() => scrollToTarget('schedule')}
+        onJumpToVenues={() => scrollToTarget('venues')}
       />
 
-      <main className="kankotri-shell">
-        {/* CHAPTER 01: Sticky Compositor-Pinned Opening Kankotri Unfold */}
+      <main ref={shellRef} className="kankotri-shell">
+        {/* CHAPTER 01: Tactile Opening Cover + Interactive Burgundy Wax Seal */}
         <SequenceStage
           id="top"
           seqName="ch01"
@@ -330,19 +383,42 @@ export default function App() {
           posterAlt="Handcrafted ivory cotton-rag Gujarati wedding kankotri sealed with crimson wax and braided thread"
           eager
           pinned
-          runwayHeight="215svh"
+          pinRunway="+=140%"
           motionFinishAt={0.72}
           reducedMotion={reducedMotion}
           onScrub={handleCh01Scrub}
         >
-          {/* Top Greeting Lockup (fades out cleanly once envelope begins opening so inner card never duplicates) */}
+          {/* Three.js Cover Tactile Sunbeam & Wax Rim Light (with SVG fallback) */}
+          {mountThreeLayer && (
+            <Suspense fallback={null}>
+              <CoverTactileCanvas coverProgressRef={coverProgressRef} reducedMotion={reducedMotion} />
+            </Suspense>
+          )}
+
+          {/* Direct Tappable & Keyboard-Accessible Crimson Wax Seal Button centered right on the wax artwork */}
+          {!reducedMotion && (
+            <button
+              ref={ch01WaxSealRef}
+              type="button"
+              data-seal="true"
+              onClick={handleOpenEnvelope}
+              className="wax-seal-btn"
+              aria-label="Break burgundy wax seal and open wedding invitation"
+            >
+              <span className="gu-text" style={{ fontSize: 13, fontWeight: 700, paddingBlock: 0, lineHeight: 1 }}>
+                મ · આ
+              </span>
+              <span style={{ fontSize: 7.5, letterSpacing: '0.14em', textTransform: 'uppercase', marginTop: 2, opacity: 0.9 }}>
+                Tap
+              </span>
+            </button>
+          )}
+
+          {/* Top Opening Hero Lockup */}
           <div
             ref={ch01TopTitleRef}
             className="chapter-top-overlay scrim-top-light"
-            style={{
-              opacity: reducedMotion ? 0 : 1,
-              willChange: 'opacity, transform',
-            }}
+            style={{ opacity: reducedMotion ? 0 : 1, willChange: 'opacity, transform' }}
           >
             <div className="gu-ui" style={{ fontSize: 12, fontWeight: 700, color: '#b83227', letterSpacing: '0.05em' }}>
               {weddingData.brand.shreeGanesh}
@@ -355,27 +431,47 @@ export default function App() {
             </div>
           </div>
 
-          {/* Inner Patola Card Crest (emerges gracefully when flaps part open) */}
+          {/* Open Folio Inner Card Crest */}
           <div
             ref={ch01InnerCardRef}
             style={{
               position: 'absolute',
-              top: '35%',
-              left: '22%',
-              right: '22%',
-              height: '28%',
+              top: '50%',
+              left: '24%',
+              right: '24%',
+              transform: 'translate3d(0, -50%, 0)',
               zIndex: 8,
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
               textAlign: 'center',
-              padding: 8,
+              padding: '8px 6px',
               pointerEvents: 'none',
               opacity: reducedMotion ? 1 : 0,
               willChange: 'opacity, transform',
             }}
           >
+            {guestParam && (
+              <div
+                className="gu-ui"
+                style={{
+                  fontSize: 9.5,
+                  fontWeight: 700,
+                  color: '#7d5b28',
+                  marginBottom: 2,
+                  maxWidth: '100%',
+                  overflowWrap: 'anywhere',
+                  display: '-webkit-box',
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
+                  lineHeight: 1.25,
+                }}
+              >
+                સ્નેહશ્રી {guestParam}
+              </div>
+            )}
             <div className="gu-ui" style={{ fontSize: 'clamp(10px, 2.8vw, 11.5px)', fontWeight: 700, color: '#b83227' }}>
               {weddingData.brand.kankotriLabel}
             </div>
@@ -393,7 +489,7 @@ export default function App() {
             </div>
           </div>
 
-          {/* Bottom Action Cue */}
+          {/* Bottom Opening Action Cue */}
           <div
             className="scrim-bottom-light"
             style={{
@@ -429,13 +525,13 @@ export default function App() {
                   style={{ padding: '10px 18px', fontSize: 13 }}
                 >
                   <ArrowDown size={13} />
-                  <span>વાર્તા વાંચો · Continue</span>
+                  <span>વાર્તા વાંચો · Scroll Story</span>
                 </button>
               )}
 
               <button
                 type="button"
-                onClick={() => scrollToTarget('schedule')}
+                onClick={() => setQuickModalOpen(true)}
                 className="kankotri-btn kankotri-btn-brass"
                 style={{ padding: '10px 16px', fontSize: 13 }}
               >
@@ -444,26 +540,23 @@ export default function App() {
               </button>
             </div>
 
-            <div
-              className="scroll-cue-chevron"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#6b5b4b' }}
-            >
-              <span>Scroll gently to untie the thread · Surat</span>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, color: '#5a4e42', fontWeight: 600 }}>
+              {showOpenedEnvelope ? (
+                <span className="gu-ui">વાર્તા વાંચો · Continue gently downward</span>
+              ) : (
+                <span>Tap the seal or scroll to untie the thread</span>
+              )}
               <ChevronDown size={13} />
             </div>
           </div>
         </SequenceStage>
 
-        {/* CHAPTER 02: Auspicious Ganesha Invocation Plate */}
+        {/* CHAPTER 02: Quiet Auspicious Ganesha Invocation */}
         <section
           id="ganesh-scene"
-          className="sticky-stage"
+          className="pinned-stage"
           aria-label="Shree Ganeshay Namah Invocation"
-          style={{
-            position: 'relative',
-            backgroundColor: '#efe9db',
-            height: reducedMotion ? 'auto' : '94svh',
-          }}
+          style={{ backgroundColor: '#efe9db', height: reducedMotion ? 'auto' : '94svh' }}
         >
           <div className="stage-frame-box">
             <img
@@ -487,16 +580,7 @@ export default function App() {
 
           <div
             className="scrim-bottom-light"
-            style={{
-              position: 'absolute',
-              bottom: 0,
-              left: 0,
-              right: 0,
-              zIndex: 8,
-              padding: '28px 24px 36px',
-              textAlign: 'center',
-              pointerEvents: 'none',
-            }}
+            style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 8, padding: '28px 24px 36px', textAlign: 'center', pointerEvents: 'none' }}
           >
             <p className="gu-text" style={{ margin: 0, fontSize: 13.5, color: '#3b3229', fontWeight: 500 }}>
               {weddingData.brand.shloka}
@@ -504,36 +588,13 @@ export default function App() {
           </div>
         </section>
 
-        {/* CHAPTER 03: Two Kites Over Surat -> Vertical Thread Handoff */}
-        <SequenceStage
-          id="kites-scene"
-          seqName="ch03"
-          frameCount={28}
-          posterSrc="/assets/posters/ch03_poster.webp"
-          reducedEndPosterSrc="/assets/posters/ch03_end_poster.webp"
-          posterAlt="Saffron and forest-teal kites drifting over historic Surat wooden rooftops until their strings braid into one thread"
-          pinned
-          runwayHeight="205svh"
-          motionFinishAt={0.80}
-          reducedMotion={reducedMotion}
-        >
-          <div className="chapter-top-overlay scrim-top-light">
-            <div style={{ fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b83227', fontWeight: 700 }}>
-              Chapter III · સુરતનું આકાશ
-            </div>
-            <h2 className="gu-text" style={{ margin: '3px 0 0', fontSize: 25, color: '#182538', fontWeight: 700 }}>
-              {weddingData.kiteChapter.headingGu}
-            </h2>
-            <p className="en-display" style={{ margin: '1px auto 0', maxWidth: 300, fontSize: 15.5, fontStyle: 'italic', color: '#5a4e42' }}>
-              {weddingData.kiteChapter.sublineEn}
-            </p>
-          </div>
-        </SequenceStage>
+        {/* CHAPTER 03 -> CHAPTER 04 SIGNATURE TRANSITION PROTOTYPE */}
+        <RooftopToFamilyStage frameCount={30} guestGreeting={guestParam} reducedMotion={reducedMotion} />
 
-        {/* CHAPTER 04: Editorial Couple Spread Catching the Vertical Thread */}
-        <CoupleStoryChapter reducedMotion={reducedMotion} />
+        {/* CHAPTER 04 Portraits, Tucked ટહુકો Card & Couple Living Reel */}
+        <CoupleStoryChapter reducedMotion={reducedMotion} onFilmPlayingChange={setFilmPlaying} />
 
-        {/* CHAPTER 05: Sticky Haveli Family Welcome Portal */}
+        {/* CHAPTER 05: Haveli Welcome Portal */}
         <SequenceStage
           id="family-scene"
           seqName="ch05"
@@ -542,7 +603,7 @@ export default function App() {
           reducedEndPosterSrc="/assets/posters/ch05_end_poster.webp"
           posterAlt="Carved dark teakwood Gujarati haveli doors adorned with fresh marigold and Asopalav toran swinging open"
           pinned
-          runwayHeight="205svh"
+          pinRunway="+=130%"
           motionFinishAt={0.82}
           reducedMotion={reducedMotion}
         >
@@ -556,9 +617,6 @@ export default function App() {
             <p className="gu-ui" style={{ margin: '4px auto 0', maxWidth: 330, fontSize: 12.5, color: '#3b3229' }}>
               {weddingData.familyInvite.bodyMixed}
             </p>
-            <div className="gu-ui" style={{ marginTop: 6, fontSize: 12, fontWeight: 700, color: '#7d5b28' }}>
-              {weddingData.familyInvite.eldersSignatureGu}
-            </div>
           </div>
         </SequenceStage>
 
@@ -572,20 +630,12 @@ export default function App() {
           posterAlt="Traditional Gujarati haveli courtyard transitioning from afternoon Mehendi sunlight to twilight Sangeet diyas"
           nocturnal={showNightCourtyard}
           pinned
-          runwayHeight="240svh"
+          pinRunway="+=155%"
           motionFinishAt={0.82}
           reducedMotion={reducedMotion}
           onScrub={handleCourtyardScrub}
         >
-          {/* Ch.06 Afternoon Mehendi (fades cleanly out 0.30..0.39) */}
-          <div
-            ref={ch06PlateRef}
-            className="chapter-top-overlay scrim-top-light"
-            style={{
-              opacity: reducedMotion ? 0 : 1,
-              willChange: 'opacity',
-            }}
-          >
+          <div ref={ch06PlateRef} className="chapter-top-overlay scrim-top-light" style={{ opacity: reducedMotion ? 0 : 1 }}>
             <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#1a4a46', fontWeight: 700 }}>
               Chapter VI · Saturday Morning
             </div>
@@ -597,15 +647,7 @@ export default function App() {
             </div>
           </div>
 
-          {/* Ch.07 Evening Sangeet (fades cleanly in 0.46..0.56 with ZERO overlap against Ch.06) */}
-          <div
-            ref={ch07PlateRef}
-            className="chapter-top-overlay scrim-top-indigo"
-            style={{
-              opacity: reducedMotion ? 1 : 0,
-              willChange: 'opacity',
-            }}
-          >
+          <div ref={ch07PlateRef} className="chapter-top-overlay scrim-top-indigo" style={{ opacity: reducedMotion ? 1 : 0 }}>
             <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
               Chapter VII · Saturday Evening
             </div>
@@ -618,7 +660,6 @@ export default function App() {
           </div>
         </SequenceStage>
 
-        {/* CH07 -> CH08 WIPE: Full-Bleed Sticky Patan Patola Silk Interlude */}
         <PatolaWipeSection reducedMotion={reducedMotion} />
 
         {/* CHAPTER 08: Jaan Aagman Pol Street Procession */}
@@ -629,11 +670,10 @@ export default function App() {
           posterSrc="/assets/posters/ch08_poster.webp"
           reducedEndPosterSrc="/assets/posters/ch08_end_poster.webp"
           posterAlt="Lantern-lit Gujarati heritage pol street with jaan procession advancing toward the marigold haveli archway"
-          focalPoint="35% 75%"
           nocturnal
           pinned
-          runwayHeight="210svh"
-          motionFinishAt={0.80}
+          pinRunway="+=135%"
+          motionFinishAt={0.82}
           reducedMotion={reducedMotion}
         >
           <div className="chapter-top-overlay scrim-top-indigo">
@@ -646,9 +686,6 @@ export default function App() {
             <div style={{ fontSize: 13.5, fontWeight: 600, color: '#f2d9a0' }}>
               {weddingData.events[2].dayLabel} · {weddingData.events[2].timeDisplay}
             </div>
-            <p style={{ margin: '4px auto 0', maxWidth: 320, fontSize: 12.5, color: '#dfd6c4', lineHeight: 1.45 }}>
-              {weddingData.events[2].shortNote}
-            </p>
           </div>
         </SequenceStage>
 
@@ -662,20 +699,12 @@ export default function App() {
           posterAlt="Braided kanku-ivory sacred Hastmelap knot resolving into the illuminated carved teak wedding Mandap"
           nocturnal
           pinned
-          runwayHeight="235svh"
+          pinRunway="+=150%"
           motionFinishAt={0.78}
           reducedMotion={reducedMotion}
           onScrub={handleMandapScrub}
         >
-          {/* Sacred Knot Title (fades cleanly out 0.28..0.36) */}
-          <div
-            ref={ch09KnotRef}
-            className="chapter-top-overlay scrim-top-indigo"
-            style={{
-              opacity: reducedMotion ? 0 : 1,
-              willChange: 'opacity',
-            }}
-          >
+          <div ref={ch09KnotRef} className="chapter-top-overlay scrim-top-indigo" style={{ opacity: reducedMotion ? 0 : 1 }}>
             <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
               Chapter IX · ગાંઠ જોડવી
             </div>
@@ -687,15 +716,7 @@ export default function App() {
             </div>
           </div>
 
-          {/* Settled Mandap Muhurat Reveal (fades cleanly in 0.41..0.52 with ZERO overlap) */}
-          <div
-            ref={ch09MandapRef}
-            className="chapter-top-overlay scrim-top-indigo"
-            style={{
-              opacity: reducedMotion ? 1 : 0,
-              willChange: 'opacity',
-            }}
-          >
+          <div ref={ch09MandapRef} className="chapter-top-overlay scrim-top-indigo" style={{ opacity: reducedMotion ? 1 : 0 }}>
             <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
               Shubh Muhurat · શુભ મુહૂર્ત
             </div>
@@ -719,7 +740,6 @@ export default function App() {
               padding: '38px 18px max(24px, env(safe-area-inset-bottom))',
               textAlign: 'center',
               opacity: reducedMotion ? 1 : 0.72,
-              willChange: 'opacity',
             }}
           >
             <div style={{ fontSize: 12.5, color: '#efe9db', marginBottom: 10 }}>
@@ -739,21 +759,23 @@ export default function App() {
         </SequenceStage>
 
         <div className="patola-ribbon" aria-hidden="true" />
-
-        {/* CHAPTER 10: Bhojan & Complete Scannable Schedule */}
         <ScheduleSection />
 
-        {/* CHAPTER 11: Closing Garland Crest & Blessings */}
-        <footer
-          id="blessings"
-          className="cotton-grain"
-          style={{
-            paddingTop: 20,
-            paddingBottom: 56,
-            textAlign: 'center',
-            borderTop: '0.5px solid rgba(181, 138, 74, 0.4)',
-          }}
-        >
+        <footer id="blessings" className="cotton-grain" style={{ paddingTop: 6, paddingBottom: 98, textAlign: 'center' }}>
+          {/* Returning crimson-zari silk thread tying closing marigold garland back to opening cover cord */}
+          <div aria-hidden="true" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 4 }}>
+            <TwistedSilkCord height={28} />
+            <div
+              style={{
+                width: 9,
+                height: 9,
+                borderRadius: '50%',
+                background: 'radial-gradient(circle at 35% 35%, #f2d590, #b83227)',
+                border: '1px solid #f7f2e7',
+              }}
+            />
+          </div>
+
           <div style={{ width: '100%', aspectRatio: '16 / 9', overflow: 'hidden', background: '#efe9db' }}>
             <img
               src="/assets/static/ch11_closure.webp"
@@ -764,52 +786,88 @@ export default function App() {
             />
           </div>
 
-          <div style={{ paddingInline: 22, marginTop: 6 }}>
-            <h2 className="gu-text" style={{ margin: 0, fontSize: 22, color: '#182538', fontWeight: 700 }}>
+          <div style={{ paddingInline: 22, marginTop: 10 }}>
+            <h2 className="gu-text" style={{ margin: 0, fontSize: 23, color: '#182538', fontWeight: 700 }}>
               {weddingData.closing.blessingGu}
             </h2>
             <p className="en-display" style={{ margin: '6px auto 0', maxWidth: 340, fontSize: 17, fontStyle: 'italic', color: '#5a4e42', lineHeight: 1.45 }}>
               {weddingData.closing.blessingEn}
             </p>
-            <div className="gu-ui" style={{ marginTop: 14, fontSize: 14, fontWeight: 700, color: '#b83227' }}>
-              {weddingData.closing.hostsGu}
+
+            {/* Elevated Family Sign-Off Seal Block */}
+            <div
+              style={{
+                margin: '18px auto 0',
+                maxWidth: 340,
+                padding: '14px 16px',
+                background: '#f7f2e7',
+                border: '1px solid rgba(181, 138, 74, 0.72)',
+                borderRadius: 12,
+                boxShadow: '0 10px 26px rgba(24, 37, 56, 0.08)',
+              }}
+            >
+              <div className="gu-ui" style={{ fontSize: 16.5, fontWeight: 700, color: '#9c2219' }}>
+                {weddingData.closing.hostsGu}
+              </div>
+              <div style={{ fontSize: 13, color: '#6b532f', fontWeight: 600, marginTop: 2 }}>{weddingData.closing.hostsEn}</div>
             </div>
-            <div style={{ fontSize: 12.5, color: '#7d5b28', fontWeight: 600 }}>{weddingData.closing.hostsEn}</div>
 
             <div className="editorial-rule" style={{ marginBlock: 20 }}>
               <span className="editorial-diamond" />
             </div>
 
             <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={handleShareInvite}
-                className="kankotri-btn kankotri-btn-crimson"
-                style={{ padding: '10px 18px' }}
-              >
+              <button type="button" onClick={handleShareInvite} className="kankotri-btn kankotri-btn-crimson" style={{ padding: '10px 18px' }}>
                 {copiedInvite ? <Check size={14} /> : <Share2 size={14} />}
                 <span>{copiedInvite ? 'Invite Link Copied' : 'Share Kankotri'}</span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => scrollToTarget('top')}
-                className="kankotri-btn kankotri-btn-brass"
-                style={{ padding: '10px 18px' }}
-              >
+              <button type="button" onClick={() => scrollToTarget('top')} className="kankotri-btn kankotri-btn-brass" style={{ padding: '10px 18px' }}>
                 <ArrowUp size={14} />
                 <span>ફરીથી વાંચો · Top</span>
               </button>
             </div>
-
-            <p style={{ margin: '18px auto 0', fontSize: 11, color: '#7a6c5d', maxWidth: 340, lineHeight: 1.5 }}>
-              {weddingData.closing.rsvpPhoneDisplay}
-              <br />
-              {weddingData.closing.rsvpNote}
-            </p>
           </div>
         </footer>
       </main>
+
+      {/* Yielding Bottom Navigation Dock + A+ Reading Mode Toggle */}
+      <nav
+        aria-label="Kankotri chapter navigation"
+        className={`bottom-dock ${isNocturnal ? 'is-nocturnal' : ''} ${
+          quickModalOpen || filmPlaying || dockOverCompactContent ? 'is-yielded' : ''
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => scrollToTarget('kites-scene')}
+          className={`dock-item ${activeDockTab === 'story' ? 'is-active' : ''}`}
+        >
+          <span>કથા · Story</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => scrollToTarget('schedule')}
+          className={`dock-item ${activeDockTab === 'schedule' ? 'is-active' : ''}`}
+        >
+          <span>કાર્યક્રમ · Schedule</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => scrollToTarget('venues')}
+          className={`dock-item ${activeDockTab === 'venues' ? 'is-active' : ''}`}
+        >
+          <span>સ્થળ · Venues</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setAPlusMode((v) => !v)}
+          aria-pressed={aPlusMode}
+          aria-label={aPlusMode ? 'Reset reading text size' : 'Enlarge reading text size (A+)'}
+          className={`dock-aplus-btn ${aPlusMode ? 'is-active' : ''}`}
+        >
+          A+
+        </button>
+      </nav>
     </>
   );
 }

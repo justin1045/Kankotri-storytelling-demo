@@ -1,10 +1,12 @@
 import { ArrowDown, Clock, MapPin, X } from 'lucide-react';
-import { weddingData } from '../data/weddingData';
+import { WeddingConfig, weddingData } from '../data/weddingData';
 
 interface QuickScheduleModalProps {
   open: boolean;
   onClose: () => void;
   onJumpToFullSchedule: () => void;
+  onJumpToVenues?: () => void;
+  config?: WeddingConfig;
 }
 
 /**
@@ -12,10 +14,16 @@ interface QuickScheduleModalProps {
  * Allows returning guests on the wedding day to check times and venues immediately
  * from any pinned scroll chapter without waiting or scrolling through stories.
  */
-export function QuickScheduleModal({ open, onClose, onJumpToFullSchedule }: QuickScheduleModalProps) {
+export function QuickScheduleModal({
+  open,
+  onClose,
+  onJumpToFullSchedule,
+  onJumpToVenues,
+  config = weddingData,
+}: QuickScheduleModalProps) {
   if (!open) return null;
 
-  const weddingEvent = weddingData.events.find((e) => e.id === 'hastmelap') ?? weddingData.events[0];
+  const weddingEvent = config.events.find((e) => e.id === 'hastmelap') ?? config.events[0];
 
   return (
     <div
@@ -85,13 +93,13 @@ export function QuickScheduleModal({ open, onClose, onJumpToFullSchedule }: Quic
             <span style={{ fontSize: 10, letterSpacing: '0.14em', color: '#ffcf7d', fontWeight: 700, textTransform: 'uppercase' }}>
               Shubh Muhurat · મુખ્ય મુહૂર્ત
             </span>
-            <span style={{ fontSize: 11, color: '#ffd996', fontWeight: 600, whiteSpace: 'nowrap' }}>Sun · ૨૧ ફેબ્રુ.</span>
+            <span style={{ fontSize: 11, color: '#ffd996', fontWeight: 600, whiteSpace: 'nowrap' }}>{weddingEvent.dayLabel}</span>
           </div>
           <div className="gu-text" style={{ fontSize: 19, fontWeight: 700, marginTop: 3 }}>
             {weddingEvent.nameGu}
           </div>
           <div style={{ fontSize: 13.5, color: '#ffcf7d', fontWeight: 700 }}>
-            {weddingEvent.timeDisplay} · રાત્રે ૮:૧૪ કલાકે
+            {weddingEvent.timeDisplay} · <span className="gu-ui">{weddingEvent.timeGu}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, marginTop: 6, fontSize: 12.5, color: '#e6dcc8' }}>
             <MapPin size={14} style={{ flexShrink: 0, marginTop: 2, color: '#df8b25' }} />
@@ -103,7 +111,7 @@ export function QuickScheduleModal({ open, onClose, onJumpToFullSchedule }: Quic
 
         {/* Compact All-5 List */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
-          {weddingData.events.map((ev) => (
+          {config.events.map((ev) => (
             <div
               key={ev.id}
               style={{
@@ -136,15 +144,28 @@ export function QuickScheduleModal({ open, onClose, onJumpToFullSchedule }: Quic
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={onJumpToFullSchedule}
-          className="kankotri-btn kankotri-btn-crimson"
-          style={{ width: '100%', padding: '12px 16px', fontSize: 13.5 }}
-        >
-          <ArrowDown size={15} />
-          <span>Full Details, Copy &amp; Calendar · સંપૂર્ણ કાર્યક્રમ</span>
-        </button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={onJumpToFullSchedule}
+            className="kankotri-btn kankotri-btn-crimson"
+            style={{ flex: 1, padding: '11px 14px', fontSize: 13 }}
+          >
+            <ArrowDown size={14} />
+            <span>Schedule · કાર્યક્રમ</span>
+          </button>
+          {onJumpToVenues && (
+            <button
+              type="button"
+              onClick={onJumpToVenues}
+              className="kankotri-btn kankotri-btn-brass"
+              style={{ padding: '11px 14px', fontSize: 13 }}
+            >
+              <MapPin size={14} color="#b83227" />
+              <span>Venues · સ્થળ</span>
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

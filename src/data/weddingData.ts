@@ -17,6 +17,8 @@ export interface CeremonyEvent {
   dateISO: string;
   timeDisplay: string;
   timeGu: string;
+  startTime24: string;
+  endTime24: string;
   muhuratNote?: string;
   venueName: string;
   venueArea: string;
@@ -28,6 +30,11 @@ export interface CeremonyEvent {
 }
 
 export interface WeddingConfig {
+  isDemoRecord: boolean;
+  studioNotes: {
+    dataFilePath: string;
+    confirmationFlag: string;
+  };
   brand: {
     gujaratiTitle: string;
     englishSubtitle: string;
@@ -72,12 +79,26 @@ export interface WeddingConfig {
     headingGu: string;
     sublineEn: string;
   };
+  tahuko: {
+    labelGu: string;
+    labelEn: string;
+    quoteGu: string;
+    quoteEn: string;
+    coupleSignGu: string;
+  };
+  storyFilm: {
+    posterSrc: string;
+    videoSrc: string;
+    durationLabel: string;
+    titleGu: string;
+    titleEn: string;
+    caption: string;
+  };
   storyMoments: StoryMoment[];
   events: CeremonyEvent[];
   closing: {
     blessingGu: string;
     blessingEn: string;
-    rsvpNote: string;
     rsvpPhoneDisplay: string;
     hostsGu: string;
     hostsEn: string;
@@ -86,10 +107,16 @@ export interface WeddingConfig {
 
 /**
  * SINGLE EDITABLE SOURCE OF TRUTH
- * Update couple names, family elders, ceremony timings, real venue names,
- * and real Google Maps `directionsUrl` links here without touching components.
+ * Used identically across the cover crest, quick Muhurat drawer, #schedule,
+ * #venues directory, calendar (.ics) exports, and /studio/ek-j-dori.
  */
 export const weddingData: WeddingConfig = {
+  isDemoRecord: true,
+  studioNotes: {
+    dataFilePath: 'src/data/weddingData.ts',
+    confirmationFlag:
+      'Client confirmation needed before publish: confirm primary Hastmelap Muhurat time (currently set to 8:14 PM at Haveli Mukhya Mandap demo record vs earlier 11:00 AM draft), confirm venue addresses, add real Google Maps links in directionsUrl, and replace the demo RSVP desk phone number.',
+  },
   brand: {
     gujaratiTitle: 'એક જ દોરી',
     englishSubtitle: 'The Living Kankotri',
@@ -135,12 +162,27 @@ export const weddingData: WeddingConfig = {
     headingGu: 'બે પતંગ, એક જ આકાશ',
     sublineEn: 'Two threads drifting above old Surat terraces until they braid into one.',
   },
+  tahuko: {
+    labelGu: 'ટહુકો · અંગત સંદેશ',
+    labelEn: 'Tahuko · A Personal Whisper',
+    quoteGu: 'લાગણીના તાણે અને સ્નેહના વાણે વણાયેલો આ રૂડો પ્રસંગ આપની ઉપસ્થિતિથી જ દીપી ઊઠશે.',
+    quoteEn: '“Leave your rush at the gate — come share a cup of terrace chai, garba under lanterns, and bless our new beginning.”',
+    coupleSignGu: '— મીરા અને આરવ (સુરત)',
+  },
+  storyFilm: {
+    posterSrc: '/assets/static/couple_02.webp',
+    videoSrc: '/assets/media/couple_story_film.mp4',
+    durationLabel: '0:03 · Living Reel',
+    titleGu: 'અગાસીની સાંજ · જીવંત ક્ષણ',
+    titleEn: 'Terrace Tea at Golden Hour',
+    caption: 'Tap Play to watch this quiet evening portrait come alive in motion (loads only on tap).',
+  },
   storyMoments: [
     {
       id: 'moment-jharokha',
       image: '/assets/static/couple_01.webp',
       focalPoint: '50% 24%',
-      yearTag: 'Chapter I · સુરત ઝરૂખો',
+      yearTag: 'Page I · સુરત ઝરૂખો',
       titleGu: 'પહેલી મુલાકાત',
       titleEn: 'Afternoon Light on the Jharokha',
       caption: 'Quiet laughter under carved teak arches where two family introductions turned effortless.',
@@ -149,7 +191,7 @@ export const weddingData: WeddingConfig = {
       id: 'moment-rooftop',
       image: '/assets/static/couple_02.webp',
       focalPoint: '50% 28%',
-      yearTag: 'Chapter II · ઉત્તરાયણ અને ચા',
+      yearTag: 'Page II · ઉત્તરાયણ અને ચા',
       titleGu: 'અગાસી પર સાંજની ચા',
       titleEn: 'Kulhad Chai Above Old Surat Roofs',
       caption: 'Golden-hour talks over earthen cups while kites lingered across the skyline.',
@@ -158,7 +200,7 @@ export const weddingData: WeddingConfig = {
       id: 'moment-courtyard',
       image: '/assets/static/couple_03.webp',
       focalPoint: '50% 25%',
-      yearTag: 'Chapter III · સપ્તપદી પહેલાં',
+      yearTag: 'Page III · સપ્તપદી પહેલાં',
       titleGu: 'હવેલીના આંગણે',
       titleEn: 'Lanterns Before the Wedding Vows',
       caption: 'Gajra, brass diyas, and a promise to keep life warm, unhurried, and together.',
@@ -174,6 +216,8 @@ export const weddingData: WeddingConfig = {
       dateISO: '2027-02-20',
       timeDisplay: '11:30 AM',
       timeGu: 'સવારે ૧૧:૩૦ કલાકે',
+      startTime24: '113000',
+      endTime24: '150000',
       venueName: 'Chokshi Wadi Courtyard (Demo Venue)',
       venueArea: 'Athwa Lines, Surat',
       isDemoVenue: true,
@@ -190,6 +234,8 @@ export const weddingData: WeddingConfig = {
       dateISO: '2027-02-20',
       timeDisplay: '7:00 PM',
       timeGu: 'સાંજે ૭:૦૦ કલાકે',
+      startTime24: '190000',
+      endTime24: '223000',
       venueName: 'Chokshi Wadi Courtyard (Demo Venue)',
       venueArea: 'Athwa Lines, Surat',
       isDemoVenue: true,
@@ -206,6 +252,8 @@ export const weddingData: WeddingConfig = {
       dateISO: '2027-02-21',
       timeDisplay: '5:30 PM',
       timeGu: 'સાંજે ૫:૩૦ કલાકે',
+      startTime24: '173000',
+      endTime24: '193000',
       venueName: 'Heritage Pol Gate to Haveli Chowk (Demo Venue)',
       venueArea: 'Gopipura · Vesu Link Road, Surat',
       isDemoVenue: true,
@@ -222,6 +270,8 @@ export const weddingData: WeddingConfig = {
       dateISO: '2027-02-21',
       timeDisplay: '8:14 PM',
       timeGu: 'રાત્રે ૮:૧૪ કલાકે (શુભ મુહૂર્ત)',
+      startTime24: '201400',
+      endTime24: '213000',
       muhuratNote: 'શુભ મુહૂર્ત · 8:14 PM sharp',
       venueName: 'Haveli Mukhya Mandap (Demo Venue)',
       venueArea: 'Vesu Canal Road, Surat',
@@ -239,6 +289,8 @@ export const weddingData: WeddingConfig = {
       dateISO: '2027-02-21',
       timeDisplay: '8:45 PM',
       timeGu: 'રાત્રે ૮:૪૫ થી આગળ',
+      startTime24: '204500',
+      endTime24: '230000',
       venueName: 'Rangmandap Dining Hall (Demo Venue)',
       venueArea: 'Vesu Canal Road, Surat',
       isDemoVenue: true,
@@ -250,9 +302,8 @@ export const weddingData: WeddingConfig = {
   closing: {
     blessingGu: 'આપના શુભાશિષ અને સ્નેહસભર આગમનની પ્રતીક્ષામાં...',
     blessingEn: 'Until our courtyards meet in Surat — your presence is our finest blessing.',
-    rsvpNote: 'Demo invitation data — edit names, timings & map links in src/data/weddingData.ts',
-    rsvpPhoneDisplay: '+91 98000 00000 (Demo Family Desk)',
-    hostsGu: 'લી. શાહ અને પટેલ પરિવાર (સુરત)',
-    hostsEn: 'With warmth, The Shah & Patel Families',
+    rsvpPhoneDisplay: 'Family Desk · +91 98000 00000 (Demo)',
+    hostsGu: 'લી. શાહ અને પટેલ પરિવાર · સુરત',
+    hostsEn: 'With love and folded hands, The Shah & Patel Families',
   },
 };

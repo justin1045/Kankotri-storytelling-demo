@@ -14,6 +14,7 @@
   --ink-dark: #231c16;
   --ink-muted: #5a4e42;
 
+  --text-scale: 1;
   --font-gu-serif: 'Noto Serif Gujarati', 'Shruti', 'Nirmala UI', Georgia, serif;
   --font-gu-sans: 'Noto Sans Gujarati', 'Shruti', 'Nirmala UI', sans-serif;
   --font-en-serif: 'Cormorant Garamond', Georgia, serif;
@@ -35,6 +36,10 @@ html {
   overflow-x: clip;
 }
 
+html.a-plus-mode {
+  --text-scale: 1.15;
+}
+
 body {
   margin: 0;
   min-height: 100svh;
@@ -54,12 +59,18 @@ body {
 
 .gu-ui {
   font-family: var(--font-gu-sans);
+  font-size: calc(1em * var(--text-scale));
   line-height: 1.5;
   padding-block: 0.16em;
 }
 
 .en-display {
   font-family: var(--font-en-serif);
+}
+
+.readable-copy {
+  font-size: calc(13px * var(--text-scale));
+  line-height: 1.56;
 }
 
 /* Subtle cotton-paper fiber grain overlay */
@@ -71,7 +82,7 @@ body {
   background-position: 0 0, 11px 13px;
 }
 
-/* Phone-width editorial stage — overflow-x: clip preserves native position: sticky! */
+/* Phone-width editorial stationery spine centered on desktop */
 .kankotri-shell {
   position: relative;
   width: 100%;
@@ -88,12 +99,12 @@ body {
   }
   .kankotri-shell {
     max-width: 472px;
-    border-left: 1px solid rgba(181, 138, 74, 0.28);
-    border-right: 1px solid rgba(181, 138, 74, 0.28);
+    border-left: 1px solid rgba(181, 138, 74, 0.34);
+    border-right: 1px solid rgba(181, 138, 74, 0.34);
   }
 }
 
-/* Fine antique-brass divider with tiny Patola diamond ornament */
+/* Fine antique-brass divider with Patola diamond ornament */
 .editorial-rule {
   display: flex;
   align-items: center;
@@ -129,7 +140,7 @@ body {
   border-bottom: 0.5px solid rgba(181, 138, 74, 0.65);
 }
 
-/* Clean crisp floating header with subtle hairline separation for guaranteed legibility over photography */
+/* Minimalist Frosted Header Bar */
 .top-crest-bar {
   position: fixed;
   top: 0;
@@ -140,33 +151,156 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: max(8px, env(safe-area-inset-top)) 14px 9px;
-  background: rgba(247, 242, 231, 0.9);
-  border-bottom: 0.5px solid rgba(181, 138, 74, 0.3);
+  gap: 8px;
+  padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+  background: rgba(247, 242, 231, 0.97);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 0.5px solid rgba(181, 138, 74, 0.36);
   color: var(--ink-dark);
   transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .top-crest-bar.is-nocturnal {
-  background: rgba(15, 24, 38, 0.88);
-  border-bottom-color: rgba(223, 139, 37, 0.28);
+  background: rgba(15, 24, 38, 0.9);
+  border-bottom-color: rgba(223, 139, 37, 0.3);
   color: var(--cotton-ivory);
 }
 
-/* Consistent safe clearance below header for every overlay title plate */
+/* Adaptive Bottom Navigation Dock (yields seamlessly when competing with focal actions/captions/video controls) */
+.bottom-dock {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  width: min(calc(100% - 28px), 372px);
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 5px 6px;
+  border-radius: 999px;
+  background: rgba(247, 242, 231, 0.94);
+  border: 0.5px solid rgba(181, 138, 74, 0.65);
+  box-shadow: 0 12px 32px rgba(24, 37, 56, 0.16);
+  transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+}
+
+.bottom-dock.is-nocturnal {
+  background: rgba(15, 24, 38, 0.92);
+  border-color: rgba(223, 139, 37, 0.45);
+  color: #f7f2e7;
+}
+
+.bottom-dock.is-yielded {
+  opacity: 0;
+  transform: translate3d(-50%, 24px, 0);
+  pointer-events: none;
+}
+
+.dock-item {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: 999px;
+  font-family: var(--font-gu-sans);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.dock-item.is-active {
+  background: #b83227;
+  color: #fff9ef;
+}
+
+.dock-aplus-btn {
+  flex: 0 0 auto;
+  border: 0.5px solid rgba(181, 138, 74, 0.5);
+  background: rgba(181, 138, 74, 0.14);
+  color: inherit;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dock-aplus-btn.is-active {
+  background: #182538;
+  color: #ffcf7d;
+  border-color: #df8b25;
+}
+
+.is-nocturnal .dock-aplus-btn.is-active {
+  background: #df8b25;
+  color: #0f1826;
+}
+
+/* Consistent safe clearance below header for every chapter plate */
 .chapter-top-overlay {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   z-index: 8;
-  padding: max(60px, calc(env(safe-area-inset-top) + 48px)) 20px 36px;
+  padding: max(58px, calc(env(safe-area-inset-top) + 46px)) 20px 36px;
   text-align: center;
   pointer-events: none;
 }
 
-/* Tactile stationery buttons (no heavy GPU backdrop-blur per scroll pixel) */
+/* Interactive Burgundy Wax Seal Hit Control — concentric to Ch. 01 cover stamp (50%, 50.7%) */
+.wax-seal-btn {
+  position: absolute;
+  left: 50%;
+  top: 50.7%;
+  width: 72px;
+  height: 72px;
+  margin-left: -36px;
+  margin-top: -36px;
+  border-radius: 50%;
+  border: 1px solid rgba(247, 232, 198, 0.48);
+  background: radial-gradient(circle at 38% 36%, rgba(255, 224, 178, 0.16), rgba(141, 32, 23, 0.08) 68%, transparent 72%);
+  color: #f7e6c4;
+  cursor: pointer;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 0 1px 4px rgba(35, 12, 8, 0.72);
+  box-shadow: 0 0 0 0 rgba(184, 50, 39, 0.42);
+  animation: sealPulse 2.4s ease-in-out infinite;
+  transition: opacity 0.3s ease, transform 0.2s ease;
+}
+
+.wax-seal-btn:hover,
+.wax-seal-btn:focus-visible {
+  transform: scale(1.06);
+  border-color: #ffcf7d;
+}
+
+@keyframes sealPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(184, 50, 39, 0.35), inset 0 0 10px rgba(247, 214, 150, 0.18);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(184, 50, 39, 0), inset 0 0 14px rgba(247, 214, 150, 0.32);
+  }
+}
+
+/* Tactile Stationery Buttons */
 .kankotri-btn {
   display: inline-flex;
   align-items: center;
@@ -175,7 +309,7 @@ body {
   border: 0;
   cursor: pointer;
   font-family: var(--font-gu-sans);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--text-scale));
   font-weight: 600;
   line-height: 1.25;
   padding: 8px 15px;
@@ -196,7 +330,7 @@ body {
 }
 
 .kankotri-btn-brass {
-  background: rgba(247, 242, 231, 0.94);
+  background: rgba(247, 242, 231, 0.95);
   color: #182538;
   border: 1px solid rgba(181, 138, 74, 0.62);
 }
@@ -215,34 +349,24 @@ body {
   height: 34px;
   border-radius: 999px;
   border: 1px solid rgba(181, 138, 74, 0.48);
-  background: rgba(247, 242, 231, 0.85);
+  background: rgba(247, 242, 231, 0.88);
   color: inherit;
   cursor: pointer;
   transition: transform 0.16s ease, background-color 0.2s ease;
 }
 
 .is-nocturnal .kankotri-icon-btn {
-  background: rgba(24, 37, 56, 0.78);
+  background: rgba(24, 37, 56, 0.8);
   border-color: rgba(223, 139, 37, 0.48);
 }
 
-/* Native CSS Sticky Cinema Architecture (zero GSAP pin-spacer jumps!) */
-.pin-runway {
+/* GSAP Pinned Stationery Stage */
+.pinned-stage {
   position: relative;
   width: 100%;
-  background-color: var(--cotton-ivory);
-}
-
-.pin-runway.is-nocturnal {
-  background-color: var(--indigo-deep);
-}
-
-.sticky-stage {
-  position: sticky;
-  top: 0;
-  width: 100%;
+  max-width: 472px;
   height: 100svh;
-  min-height: 580px;
+  min-height: 560px;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -250,18 +374,15 @@ body {
   background-color: var(--cotton-ivory);
 }
 
-.sticky-stage.is-nocturnal {
+.pinned-stage.is-nocturnal {
   background-color: var(--indigo-deep);
 }
 
-/* Covers full viewport height cleanly on modern phones without vertical letterbox cut seams */
 .stage-frame-box {
   position: relative;
   width: 100%;
   height: 100%;
-  max-height: 222vw;
   overflow: hidden;
-  will-change: transform;
 }
 
 .scene-canvas,
@@ -274,20 +395,20 @@ body {
   display: block;
 }
 
-/* Seamless edge feathering directly over artwork container so chapters melt into background */
+/* Feather edges inside stage artwork so chapters melt softly into paper or night */
 .edge-feather-light::before,
 .edge-feather-light::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
-  height: 68px;
+  height: 64px;
   pointer-events: none;
 }
 
 .edge-feather-light::before {
   top: 0;
-  background: linear-gradient(to bottom, #efe9db 0%, rgba(239, 233, 219, 0.52) 45%, rgba(239, 233, 219, 0) 100%);
+  background: linear-gradient(to bottom, #efe9db 0%, rgba(239, 233, 219, 0.5) 45%, rgba(239, 233, 219, 0) 100%);
 }
 
 .edge-feather-light::after {
@@ -315,12 +436,12 @@ body {
   background: linear-gradient(to top, #0f1826 0%, rgba(15, 24, 38, 0.72) 45%, rgba(15, 24, 38, 0) 100%);
 }
 
-/* Soft cinema scrims (gentle gradients for typography contrast) */
+/* Soft cinema scrims */
 .scrim-top-light {
   background: linear-gradient(
     to bottom,
     rgba(247, 242, 231, 0.94) 0%,
-    rgba(247, 242, 231, 0.76) 62%,
+    rgba(247, 242, 231, 0.74) 60%,
     rgba(247, 242, 231, 0) 100%
   );
 }
@@ -329,7 +450,7 @@ body {
   background: linear-gradient(
     to top,
     rgba(239, 233, 219, 0.97) 0%,
-    rgba(239, 233, 219, 0.8) 54%,
+    rgba(239, 233, 219, 0.82) 54%,
     rgba(239, 233, 219, 0) 100%
   );
 }
@@ -352,22 +473,6 @@ body {
   );
 }
 
-@keyframes gentlePulse {
-  0%,
-  100% {
-    transform: translateY(0);
-    opacity: 0.75;
-  }
-  50% {
-    transform: translateY(4px);
-    opacity: 1;
-  }
-}
-
-.scroll-cue-chevron {
-  animation: gentlePulse 2s ease-in-out infinite;
-}
-
 button:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--marigold);
@@ -375,14 +480,13 @@ a:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pin-runway {
-    height: auto !important;
-  }
-  .sticky-stage {
-    position: relative;
+  .pinned-stage {
     height: auto;
     min-height: 0;
     aspect-ratio: 9 / 16;
+  }
+  .wax-seal-btn {
+    animation: none !important;
   }
   *,
   *::before,

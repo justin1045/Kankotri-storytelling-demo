@@ -5,7 +5,7 @@
   ],
   "headers": [
     {
-      "source": "/assets/(seq|static|posters|audio)/(.*)",
+      "source": "/assets/(seq|static|posters|audio|media)/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }
       ]
