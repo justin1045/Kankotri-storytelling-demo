@@ -1,0 +1,197 @@
+{
+  "project": "એક જ દોરી — The Living Kankotri",
+  "version": "2.0 (Studio-Audited Final Master Pack)",
+  "couple": "Meera Shah & Aarav Patel",
+  "routes_preserved": [
+    "/w/ek-j-dori",
+    "/studio/ek-j-dori"
+  ],
+  "telemetry_verification": {
+    "ch02_vs_ch10_cotton_paper_rgb": {
+      "ch02": [
+        235,
+        228,
+        214
+      ],
+      "ch10": [
+        235,
+        229,
+        215
+      ],
+      "delta": "1 RGB pt"
+    },
+    "ch09_start_vs_end_indigo_sky_rgb": {
+      "start": [
+        20,
+        34,
+        58
+      ],
+      "end": [
+        20,
+        35,
+        60
+      ],
+      "delta": "2 RGB pts"
+    },
+    "ch08_start_vs_end_indigo_sky_rgb": {
+      "start": [
+        28,
+        43,
+        68
+      ],
+      "end": [
+        28,
+        40,
+        62
+      ],
+      "delta": "nocturnal match"
+    },
+    "ch05_doorway_outer_arch_pixel_diff": 2.2
+  },
+  "assets": [
+    {
+      "id": "ING-01",
+      "chapter": "00 — Master Ingredients",
+      "path": "assets/00_master_ingredients/ING01_master_materials_palette_1x1.png",
+      "ratio": "1:1 (1024×1024)",
+      "recommended_engine": "Reference Image Only",
+      "critic_score": "9.8 / 10"
+    },
+    {
+      "id": "CH01-A",
+      "chapter": "01 — The Living Kankotri",
+      "path": "assets/01_ch01_kankotri/CH01_start_closed_kankotri_9x16.png",
+      "ratio": "9:16 (768×1376)",
+      "recommended_engine": "Kling 4.0 (or Gemini Omni 1.2 Flash)",
+      "critic_score": "9.7 / 10"
+    },
+    {
+      "id": "CH01-B",
+      "chapter": "01 — The Living Kankotri",
+      "path": "assets/01_ch01_kankotri/CH01_end_open_4flap_kankotri_patola_9x16.png",
+      "ratio": "9:16 (768×1376)",
+      "recommended_engine": "Kling 4.0 (or Gemini Omni 1.2 Flash)",
+      "critic_score": "9.9 / 10"
+    },
+    {
+      "id": "CH02-A",
+      "chapter": "02 — Auspicious Beginning",
+      "path": "assets/02_ch02_ganesh/CH02_ganesh_fullbleed_cotton_9x16.png",
+      "ratio": "9:16 (768×1376)",
+      "recommended_engine": "No AI Video (Dignified CSS/SVG Reveal)",
+      "critic_score": "9.8 / 10"
+    },
+    {
+      "id": "CH03-A",
+      "chapter": "03 — Two Kites, Two Journeys",
+      "path": "assets/03_ch03_surat_kites/CH03_start_single_saffron_kite_9x16.png",
+      "ratio": "9:16 (768×1376)",
+      "recommended_engine": "Gemini Omni 1.2 Flash (or Seedance 2.5)",
+      "critic_score": "9.8 / 10"
+    },
+    {
+      "id": "CH03-B",
+      "chapter": "03 — Two Kites, Two Journeys",
+      "path": "assets/03_ch03_surat_kites/CH03_end_two_kites_entwined_9x16.png",
+      "ratio": "9:16 (768×1376)",
+      "recommended_engine": "Gemini Omni 1.2 Flash (or Seedance 2.5)",
+      "critic_score": "9.8 / 10"
+    },
+    {
+      "id": "CH04-A",
+      "chapter": "04 — Meera & Aarav",
+      "path": "assets/04_ch04_couple_album/CH04_album_cotton_thread_backdrop_9x16.png",
+      "ratio": "9:16 (768×1376)",
+      "recommended_engine": "No AI Video (Preserves Existing Story Film On-Click)",
+      "critic_score": "9.8 / 10"
+    },
+    {
+      "id": "CH05-A",
+      "chapter": "05 — The Family Welcome",
+      "path": "assets/05_ch05_haveli_portal/CH05_start_haveli_doors_closed_9x16.png",
+      "ratio": "9:16 (768×1376)",
+      "recommended_engine": "Gemini Omni 1.2 Flash (or Kling 4.0)",
+      "critic_score": "9.9 / 10"
+    },
+    {
+      "id": "CH05-B",
+      "chapter": "05 — The Family Welcome",
+      "path": "assets/05_ch05_haveli_portal/CH05_end_haveli_doors_open_courtyard_9x16.png",
+      "ratio": "9:16 (768×1376)",
+      "recommended_engine": "Gemini Omni 1.2 Flash (or Kling 4.0)",
+      "critic_score": "9.9 / 10"
+    },
+    {
+      "id": "CH06-A",
+      "chapter": "06 & 07 — Mehendi → Sangeet Courtyard",
+      "path": "assets/06_ch06_ch07_courtyard_day_to_night/CH06_CH07_start_courtyard_day_9x16.png",
+      "ratio": "9:16 (768×1376)",
+      "recommended_engine": "Veo 3.1 Standard (Vertex AI) / Gemini Omni 1.2 Flash",
+      "critic_score": "9.9 / 10"
+    },
+    {
+      "id": "CH07-B",
+      "chapter": "06 & 07 — Mehendi → Sangeet Courtyard",
+      "path": "assets/06_ch06_ch07_courtyard_day_to_night/CH07_end_courtyard_twilight_diyas_9x16.png",
+      "ratio": "9:16 (768×1376)",
+      "recommended_engine": "Veo 3.1 Standard (Vertex AI) / Gemini Omni 1.2 Flash",
+      "critic_score": "9.9 / 10"
+    },
+    {
+      "id": "CH07-W",
+      "chapter": "07 → 08 Transition Wipe",
+      "path": "assets/07_transitions_overlays/CH07_to_CH08_patan_patola_wipe_16x9.png",
+      "ratio": "16:9 (1376×768)",
+      "recommended_engine": "No AI Video (Pure GPU CSS clip-path)",
+      "critic_score": "9.9 / 10"
+    },
+    {
+      "id": "CH08-A",
+      "chapter": "08 — Jaan Aagman",
+      "path": "assets/08_ch08_jaan_aagman/CH08_start_pol_street_procession_9x16.png",
+      "ratio": "9:16 (768×1376)",
+      "recommended_engine": "Seedance 2.5 or Gemini Omni 1.2 Flash",
+      "critic_score": "9.7 / 10"
+    },
+    {
+      "id": "CH08-B",
+      "chapter": "08 — Jaan Aagman",
+      "path": "assets/08_ch08_jaan_aagman/CH08_end_pol_archway_nocturnal_9x16.png",
+      "ratio": "9:16 (768×1376)",
+      "recommended_engine": "Seedance 2.5 or Gemini Omni 1.2 Flash",
+      "critic_score": "9.9 / 10"
+    },
+    {
+      "id": "CH09-A",
+      "chapter": "09 — Hastmelap & Muhurat (Climax)",
+      "path": "assets/09_ch09_hastmelap_mandap/CH09_start_gouache_sacred_knot_9x16.png",
+      "ratio": "9:16 (768×1376)",
+      "recommended_engine": "Veo 3.1 Standard (Vertex AI) / Gemini Omni 1.2 Flash",
+      "critic_score": "9.9 / 10"
+    },
+    {
+      "id": "CH09-B",
+      "chapter": "09 — Hastmelap & Muhurat (Climax)",
+      "path": "assets/09_ch09_hastmelap_mandap/CH09_end_gujarati_mandap_indigo_9x16.png",
+      "ratio": "9:16 (768×1376)",
+      "recommended_engine": "Veo 3.1 Standard (Vertex AI) / Gemini Omni 1.2 Flash",
+      "critic_score": "9.9 / 10"
+    },
+    {
+      "id": "CH10-A",
+      "chapter": "10 — Bhojan & Family Blessings",
+      "path": "assets/10_ch10_bhojan/CH10_bhojan_brass_thali_fullbleed_9x16.png",
+      "ratio": "9:16 (768×1376)",
+      "recommended_engine": "No AI Video (Calm Fade Reveal)",
+      "critic_score": "9.9 / 10"
+    },
+    {
+      "id": "CH11-A",
+      "chapter": "11 — Until We Meet (Closure)",
+      "path": "assets/11_ch11_closure/CH11_closing_thread_garland_crest_16x9.png",
+      "ratio": "16:9 (1376×768)",
+      "recommended_engine": "No AI Video (Static Signature)",
+      "critic_score": "9.9 / 10"
+    }
+  ]
+}

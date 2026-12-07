@@ -1,0 +1,6 @@
+assets/
+videos/
+scripts/
+*.pdf
+*.md
+ASSET_MANIFEST_v2.json
