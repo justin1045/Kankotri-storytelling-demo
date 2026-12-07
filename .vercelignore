@@ -1,6 +1,8 @@
-assets/
-videos/
-scripts/
-*.pdf
-*.md
-ASSET_MANIFEST_v2.json
+/assets/
+/videos/
+/scripts/
+/*.pdf
+/*.md
+/ASSET_MANIFEST_v2.json
+!public/
+!public/assets/
