@@ -1,77 +1,24 @@
-import { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { weddingData } from '../data/weddingData';
 
-gsap.registerPlugin(ScrollTrigger);
-
 interface CoupleStoryChapterProps {
-  reducedMotion: boolean;
+  reducedMotion?: boolean;
 }
 
 const GUJARATI_NUMERALS = ['૦૧', '૦૨', '૦૩'];
 
 /**
- * Chapter 04: Editorial Heirloom Couple Spread.
- * Directly catches Ch. 03's vertical crimson-ivory thread at x=50% on matching
- * cotton-rag paper, presenting Meera & Aarav's families and gallery keepsakes
- * with subtle scroll-linked depth instead of boxed web cards.
+ * Chapter 04: Editorial Heirloom Couple Spread (v4).
+ * Connects directly below Ch. 03's vertical center crimson-ivory thread on matching
+ * cotton-rag paper. Content is always immediately crisp & legible (never hidden behind
+ * late scroll-reveal triggers) with top clearance below the fixed crest bar.
  */
-export function CoupleStoryChapter({ reducedMotion }: CoupleStoryChapterProps) {
-  const sectionRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    if (reducedMotion || !sectionRef.current) return;
-    const ctx = gsap.context(() => {
-      gsap.utils.toArray<HTMLElement>('.editorial-fade').forEach((el) => {
-        gsap.fromTo(
-          el,
-          { opacity: 0, y: 28 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.9,
-            ease: 'power2.out',
-            scrollTrigger: {
-              trigger: el,
-              start: 'top 86%',
-              once: true,
-            },
-          }
-        );
-      });
-
-      // Subtle luxury 3D parallax float on each heirloom portrait
-      gsap.utils.toArray<HTMLElement>('.portrait-float').forEach((frame, idx) => {
-        const dir = idx % 2 === 0 ? -1 : 1;
-        gsap.fromTo(
-          frame,
-          { y: 18, rotateY: dir * 2.5 },
-          {
-            y: -18,
-            rotateY: -dir * 2.5,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: frame,
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: 0.8,
-            },
-          }
-        );
-      });
-    }, sectionRef);
-    return () => ctx.revert();
-  }, [reducedMotion]);
-
+export function CoupleStoryChapter(_props: CoupleStoryChapterProps) {
   const { couple, storyMoments } = weddingData;
 
   return (
     <section
       id="story"
-      ref={sectionRef}
       aria-label="Couple Story — Meera and Aarav"
-      className="edge-feather-light"
       style={{
         position: 'relative',
         overflowX: 'clip',
@@ -80,23 +27,29 @@ export function CoupleStoryChapter({ reducedMotion }: CoupleStoryChapterProps) {
         backgroundRepeat: 'repeat-y',
         backgroundSize: '100% auto',
         backgroundPosition: 'top center',
-        paddingTop: 52,
-        paddingBottom: 72,
-        paddingInline: 20,
+        paddingTop: 'max(74px, calc(env(safe-area-inset-top) + 60px))',
+        paddingBottom: 68,
+        paddingInline: 18,
       }}
     >
+      {/* Top & bottom feather into cotton paper */}
+      <div
+        className="edge-feather-light"
+        style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 2 }}
+        aria-hidden="true"
+      />
+
       {/* Editorial Couple Header floating gently on cotton-rag backdrop */}
       <div
-        className="editorial-fade"
         style={{
           position: 'relative',
           zIndex: 5,
-          background: 'radial-gradient(ellipse at center, rgba(247,242,231,0.96) 55%, rgba(247,242,231,0.72) 100%)',
-          borderTop: '0.5px solid rgba(181, 138, 74, 0.55)',
-          borderBottom: '0.5px solid rgba(181, 138, 74, 0.55)',
+          background: 'radial-gradient(ellipse at center, rgba(247,242,231,0.97) 58%, rgba(247,242,231,0.82) 100%)',
+          borderTop: '0.5px solid rgba(181, 138, 74, 0.58)',
+          borderBottom: '0.5px solid rgba(181, 138, 74, 0.58)',
           padding: '22px 14px 20px',
           textAlign: 'center',
-          marginBottom: 42,
+          marginBottom: 40,
         }}
       >
         <div style={{ fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b83227', fontWeight: 700 }}>
@@ -114,12 +67,12 @@ export function CoupleStoryChapter({ reducedMotion }: CoupleStoryChapterProps) {
           <span className="editorial-diamond" />
         </div>
 
-        {/* Flanking bride & groom lineage aligned along the physical central thread */}
+        {/* Flanking bride & groom lineage aligned along the central physical thread */}
         <div
           style={{
             display: 'grid',
             gridTemplateColumns: '1fr 1fr',
-            gap: 18,
+            gap: 16,
             textAlign: 'center',
           }}
         >
@@ -152,17 +105,10 @@ export function CoupleStoryChapter({ reducedMotion }: CoupleStoryChapterProps) {
       </div>
 
       {/* Three Heirloom Museum-Matted Couple Portraits */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 44, position: 'relative', zIndex: 5 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 40, position: 'relative', zIndex: 5 }}>
         {storyMoments.map((moment, idx) => (
-          <article
-            key={moment.id}
-            className="editorial-fade"
-            style={{
-              position: 'relative',
-              perspective: '900px',
-            }}
-          >
-            {/* Tiny kanku-brass knot tying mat to the center thread */}
+          <article key={moment.id} style={{ position: 'relative' }}>
+            {/* Tiny kanku-brass knot tying mat cleanly to the central thread */}
             <div
               aria-hidden="true"
               style={{
@@ -177,12 +123,11 @@ export function CoupleStoryChapter({ reducedMotion }: CoupleStoryChapterProps) {
             />
 
             <div
-              className="portrait-float"
               style={{
                 background: '#f7f2e7',
                 padding: '10px 10px 14px',
                 border: '0.5px solid rgba(181, 138, 74, 0.65)',
-                boxShadow: '0 22px 46px rgba(24, 37, 56, 0.14)',
+                boxShadow: '0 16px 34px rgba(24, 37, 56, 0.12)',
               }}
             >
               <div

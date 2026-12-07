@@ -62,7 +62,7 @@ export function ScheduleSection() {
       className="cotton-grain"
       style={{
         position: 'relative',
-        paddingTop: 28,
+        paddingTop: 'max(60px, calc(env(safe-area-inset-top) + 48px))',
         paddingBottom: 48,
       }}
     >
@@ -81,7 +81,7 @@ export function ScheduleSection() {
           alt="Minimal brass bhojan thali engraving on handmade cotton paper"
           loading="lazy"
           decoding="async"
-          style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 53%', display: 'block' }}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 62%', display: 'block' }}
         />
         <div
           className="scrim-top-light"
@@ -90,7 +90,7 @@ export function ScheduleSection() {
             top: 0,
             left: 0,
             right: 0,
-            padding: '16px 20px 28px',
+            padding: '4px 20px 24px',
             textAlign: 'center',
           }}
         >

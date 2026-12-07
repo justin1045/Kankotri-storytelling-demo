@@ -1,7 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import Lenis from 'lenis';
 import {
   ArrowDown,
   ArrowUp,
@@ -27,22 +24,29 @@ const ThreadMotifCanvas = lazy(() =>
   import('./components/ThreadMotifCanvas').then((m) => ({ default: m.ThreadMotifCanvas }))
 );
 
-gsap.registerPlugin(ScrollTrigger);
-ScrollTrigger.config({ ignoreMobileResize: true });
+function clamp01(v: number): number {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
 
 export default function App() {
   const reducedMotion = usePrefersReducedMotion();
 
-  const lenisRef = useRef<Lenis | null>(null);
   const scrollProgressRef = useRef(0);
-  const scrollVelocityRef = useRef(0);
 
-  const [ch01Progress, setCh01Progress] = useState(0);
-  const [ch03Progress, setCh03Progress] = useState(0);
-  const [ch05Progress, setCh05Progress] = useState(0);
-  const [ch07Progress, setCh07Progress] = useState(0);
-  const [ch09Progress, setCh09Progress] = useState(0);
+  // Imperative overlay refs — driven smoothly at 60/120fps without triggering root React re-renders
+  const ch01TopTitleRef = useRef<HTMLDivElement | null>(null);
+  const ch01InnerCardRef = useRef<HTMLDivElement | null>(null);
+  const ch06PlateRef = useRef<HTMLDivElement | null>(null);
+  const ch07PlateRef = useRef<HTMLDivElement | null>(null);
+  const ch09KnotRef = useRef<HTMLDivElement | null>(null);
+  const ch09MandapRef = useRef<HTMLDivElement | null>(null);
+  const ch09BottomRef = useRef<HTMLDivElement | null>(null);
 
+  const envelopeOpenedRef = useRef(false);
+  const courtyardNightRef = useRef(false);
+
+  const [envelopeOpened, setEnvelopeOpened] = useState(false);
+  const [courtyardNight, setCourtyardNight] = useState(false);
   const [isNocturnal, setIsNocturnal] = useState(false);
   const [mountThreeLayer, setMountThreeLayer] = useState(false);
   const [quickModalOpen, setQuickModalOpen] = useState(false);
@@ -51,159 +55,152 @@ export default function App() {
 
   const { soundEnabled, toggleSound } = useAmbientAudio(audioScene);
 
-  // Defer WebGL Three.js scene gently until after first paint
+  // Defer WebGL initialization safely past first fold settle so opening interaction stays glitch-free
   useEffect(() => {
-    let triggered = false;
-    const enable = () => {
-      if (triggered) return;
-      triggered = true;
-      setMountThreeLayer(true);
+    if (reducedMotion) return;
+    let cancelled = false;
+    const mount = () => {
+      if (!cancelled) setMountThreeLayer(true);
     };
-    const id = window.setTimeout(enable, 650);
-    window.addEventListener('scroll', enable, { once: true, passive: true });
+    const tId = window.setTimeout(mount, 1450);
     return () => {
-      window.clearTimeout(id);
-      window.removeEventListener('scroll', enable);
-    };
-  }, []);
-
-  // Unified Lenis + GSAP ScrollTrigger clock
-  useEffect(() => {
-    if (reducedMotion) {
-      lenisRef.current = null;
-      return;
-    }
-
-    const lenis = new Lenis({
-      duration: 1.15,
-      smoothWheel: true,
-      syncTouch: false,
-      touchMultiplier: 1.0,
-    });
-    lenisRef.current = lenis;
-
-    lenis.on('scroll', (e: { progress?: number; velocity?: number }) => {
-      if (typeof e.progress === 'number') scrollProgressRef.current = e.progress;
-      if (typeof e.velocity === 'number') scrollVelocityRef.current = e.velocity;
-      ScrollTrigger.update();
-    });
-
-    const onTick = (time: number) => {
-      lenis.raf(time * 1000);
-    };
-
-    gsap.ticker.add(onTick);
-    gsap.ticker.lagSmoothing(0);
-
-    return () => {
-      gsap.ticker.remove(onTick);
-      lenis.destroy();
-      lenisRef.current = null;
+      cancelled = true;
+      window.clearTimeout(tId);
     };
   }, [reducedMotion]);
 
-  // Sync nocturnal palette & ambient audio tracks smoothly to pinned scroll chapters
+  // Desktop-only smooth mouse-wheel smoothing (mobile touch uses native GPU compositor scrolling directly)
   useEffect(() => {
-    const refreshId = window.setTimeout(() => ScrollTrigger.refresh(), 350);
+    if (reducedMotion) return;
+    const isFinePointer = window.matchMedia?.('(pointer: fine)').matches;
+    if (!isFinePointer) return;
 
-    const ctx = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: '#top',
-        start: 'top center',
-        end: 'bottom center',
-        onEnter: () => {
-          setIsNocturnal(false);
-          setAudioScene('kankotri');
-        },
-        onEnterBack: () => {
-          setIsNocturnal(false);
-          setAudioScene('kankotri');
-        },
-      });
+    let destroyed = false;
+    let cleanupLenis: (() => void) | undefined;
 
-      ScrollTrigger.create({
-        trigger: '#kites-scene',
-        start: 'top center',
-        end: 'bottom center',
-        onEnter: () => {
-          setIsNocturnal(false);
-          setAudioScene('morning');
-        },
-        onEnterBack: () => {
-          setIsNocturnal(false);
-          setAudioScene('morning');
-        },
-      });
-
-      ScrollTrigger.create({
-        trigger: '#story',
-        start: 'top center',
-        end: 'bottom center',
-        onEnter: () => setIsNocturnal(false),
-        onEnterBack: () => setIsNocturnal(false),
-      });
-
-      ScrollTrigger.create({
-        trigger: '#family-scene',
-        start: 'top center',
-        end: 'bottom center',
-        onEnter: () => setIsNocturnal(false),
-        onEnterBack: () => setIsNocturnal(false),
-      });
-
-      ScrollTrigger.create({
-        trigger: '#jaan-scene',
-        start: 'top center',
-        end: 'bottom center',
-        onEnter: () => {
-          setIsNocturnal(true);
-          setAudioScene('jaan');
-        },
-        onEnterBack: () => {
-          setIsNocturnal(true);
-          setAudioScene('jaan');
-        },
-      });
-
-      ScrollTrigger.create({
-        trigger: '#mandap-scene',
-        start: 'top center',
-        end: 'bottom center',
-        onEnter: () => {
-          setIsNocturnal(true);
-          setAudioScene('mandap');
-        },
-        onEnterBack: () => {
-          setIsNocturnal(true);
-          setAudioScene('mandap');
-        },
-      });
-
-      ScrollTrigger.create({
-        trigger: '#schedule',
-        start: 'top center',
-        end: 'bottom center',
-        onEnter: () => setIsNocturnal(false),
-        onEnterBack: () => setIsNocturnal(false),
-        onLeaveBack: () => setIsNocturnal(true),
-      });
+    import('lenis').then(({ default: Lenis }) => {
+      if (destroyed) return;
+      const lenis = new Lenis({ duration: 1.05, smoothWheel: true, syncTouch: false });
+      let raf = 0;
+      const onFrame = (time: number) => {
+        if (destroyed) return;
+        lenis.raf(time);
+        raf = requestAnimationFrame(onFrame);
+      };
+      raf = requestAnimationFrame(onFrame);
+      cleanupLenis = () => {
+        cancelAnimationFrame(raf);
+        lenis.destroy();
+      };
     });
 
     return () => {
-      window.clearTimeout(refreshId);
-      ctx.revert();
+      destroyed = true;
+      cleanupLenis?.();
+    };
+  }, [reducedMotion]);
+
+  // Lightweight global chapter/theme tracker (updates state ONLY on discrete section changes)
+  useEffect(() => {
+    let rafId = 0;
+
+    const evaluateActiveTheme = () => {
+      rafId = 0;
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      scrollProgressRef.current = clamp01(window.scrollY / maxScroll);
+
+      const midY = (window.innerHeight || 800) * 0.45;
+      const checkIds: { id: string; night: boolean | 'courtyard'; audio: SoundSceneKey }[] = [
+        { id: 'blessings', night: false, audio: 'mandap' },
+        { id: 'schedule', night: false, audio: 'mandap' },
+        { id: 'mandap-scene', night: true, audio: 'mandap' },
+        { id: 'jaan-scene', night: true, audio: 'jaan' },
+        { id: 'courtyard-scene', night: 'courtyard', audio: 'morning' },
+        { id: 'family-scene', night: false, audio: 'morning' },
+        { id: 'story', night: false, audio: 'morning' },
+        { id: 'kites-scene', night: false, audio: 'morning' },
+        { id: 'ganesh-scene', night: false, audio: 'kankotri' },
+        { id: 'top', night: false, audio: 'kankotri' },
+      ];
+
+      for (const item of checkIds) {
+        const el = document.getElementById(item.id);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r.top <= midY && r.bottom >= midY) {
+          const nextNight = item.night === 'courtyard' ? courtyardNightRef.current : item.night;
+          const nextAudio = item.night === 'courtyard' && courtyardNightRef.current ? 'jaan' : item.audio;
+          setIsNocturnal((prev) => (prev === nextNight ? prev : nextNight));
+          setAudioScene((prev) => (prev === nextAudio ? prev : nextAudio));
+          break;
+        }
+      }
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(evaluateActiveTheme);
+    };
+
+    evaluateActiveTheme();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
     };
   }, []);
 
-  const handleCourtyardProgress = useCallback((p: number) => {
-    setCh07Progress(p);
-    if (p >= 0.44) {
-      setIsNocturnal(true);
-      setAudioScene('jaan');
-    } else {
-      setIsNocturnal(false);
-      setAudioScene('morning');
+  // Imperative 60/120fps overlay choreography callbacks (ZERO continuous React state updates!)
+  const handleCh01Scrub = useCallback((d: number) => {
+    const titleOut = clamp01(1 - (d - 0.16) / 0.24);
+    if (ch01TopTitleRef.current) {
+      ch01TopTitleRef.current.style.opacity = titleOut.toFixed(3);
+      ch01TopTitleRef.current.style.transform = `translate3d(0, ${(-(1 - titleOut) * 14).toFixed(1)}px, 0)`;
     }
+
+    const innerIn = clamp01((d - 0.48) / 0.14);
+    if (ch01InnerCardRef.current) {
+      ch01InnerCardRef.current.style.opacity = innerIn.toFixed(3);
+      const s = 0.94 + innerIn * 0.06;
+      ch01InnerCardRef.current.style.transform = `scale3d(${s.toFixed(3)}, ${s.toFixed(3)}, 1)`;
+    }
+
+    const openedNow = d >= 0.50;
+    if (openedNow !== envelopeOpenedRef.current) {
+      envelopeOpenedRef.current = openedNow;
+      setEnvelopeOpened(openedNow);
+    }
+  }, []);
+
+  const handleCourtyardScrub = useCallback((d: number) => {
+    // Clean non-overlapping crossfade: Ch.06 out by 0.39 -> quiet glow gap -> Ch.07 in from 0.46 to 0.56
+    const ch06Op = d <= 0.30 ? 1 : clamp01(1 - (d - 0.30) / 0.09);
+    const ch07Op = d < 0.46 ? 0 : clamp01((d - 0.46) / 0.10);
+
+    if (ch06PlateRef.current) {
+      ch06PlateRef.current.style.opacity = ch06Op.toFixed(3);
+    }
+    if (ch07PlateRef.current) {
+      ch07PlateRef.current.style.opacity = ch07Op.toFixed(3);
+    }
+
+    const nightNow = d >= 0.42;
+    if (nightNow !== courtyardNightRef.current) {
+      courtyardNightRef.current = nightNow;
+      setCourtyardNight(nightNow);
+      setIsNocturnal(nightNow);
+      setAudioScene(nightNow ? 'jaan' : 'morning');
+    }
+  }, []);
+
+  const handleMandapScrub = useCallback((d: number) => {
+    // Clean non-overlapping crossfade: Knot out by 0.36 -> firelight glow -> Muhurat in from 0.41 to 0.52
+    const knotOp = d <= 0.28 ? 1 : clamp01(1 - (d - 0.28) / 0.08);
+    const mandapOp = d < 0.41 ? 0 : clamp01((d - 0.41) / 0.11);
+    const bottomOp = 0.72 + mandapOp * 0.28;
+
+    if (ch09KnotRef.current) ch09KnotRef.current.style.opacity = knotOp.toFixed(3);
+    if (ch09MandapRef.current) ch09MandapRef.current.style.opacity = mandapOp.toFixed(3);
+    if (ch09BottomRef.current) ch09BottomRef.current.style.opacity = bottomOp.toFixed(3);
   }, []);
 
   const scrollToTarget = useCallback(
@@ -211,17 +208,13 @@ export default function App() {
       setQuickModalOpen(false);
       const el = document.getElementById(targetId);
       if (!el) return;
-      if (lenisRef.current && !reducedMotion) {
-        lenisRef.current.scrollTo(el, { offset: 0, duration: 1.05 });
-      } else {
-        const y = el.getBoundingClientRect().top + window.scrollY;
-        window.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
-      }
+      const y = el.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top: Math.max(0, y), behavior: reducedMotion ? 'auto' : 'smooth' });
     },
     [reducedMotion]
   );
 
-  // Tapping Open Invite glides smoothly down Ch.01's pinned runway so scroll & animation stay unified
+  // Tapping Open Invite smoothly unfolds Ch.01 runway (landing squarely inside the opened kankotri)
   const handleOpenEnvelope = useCallback(() => {
     const heroEl = document.getElementById('top');
     if (!heroEl) return;
@@ -229,12 +222,10 @@ export default function App() {
       scrollToTarget('ganesh-scene');
       return;
     }
-    const unfoldTargetY = Math.round(window.innerHeight * 0.96);
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(unfoldTargetY, { duration: 1.7 });
-    } else {
-      window.scrollTo({ top: unfoldTargetY, behavior: 'smooth' });
-    }
+    const vh = document.documentElement.clientHeight || window.innerHeight || 800;
+    const travel = Math.max(vh * 0.85, heroEl.getBoundingClientRect().height - vh);
+    const targetY = Math.round(heroEl.getBoundingClientRect().top + window.scrollY + travel * 0.82);
+    window.scrollTo({ top: targetY, behavior: 'smooth' });
   }, [reducedMotion, scrollToTarget]);
 
   const handleShareInvite = async () => {
@@ -245,7 +236,7 @@ export default function App() {
         await navigator.share({ title: weddingData.brand.gujaratiTitle, text: shareText, url });
         return;
       } catch {
-        // Fallback to copy
+        // Fallback to clipboard
       }
     }
     try {
@@ -257,23 +248,23 @@ export default function App() {
     }
   };
 
-  const envelopeOpened = reducedMotion ? true : ch01Progress >= 0.52;
+  const showOpenedEnvelope = reducedMotion || envelopeOpened;
+  const showNightCourtyard = reducedMotion || courtyardNight;
 
   return (
     <>
-      {/* 3D GLSL Bokeh & Braided Sacred Ribbon Layer */}
+      {/* Deferred Lightweight 3D WebGL Bokeh & Braided Ribbon Layer */}
       {mountThreeLayer && (
         <Suspense fallback={null}>
           <ThreadMotifCanvas
             scrollProgressRef={scrollProgressRef}
-            scrollVelocityRef={scrollVelocityRef}
             isNocturnal={isNocturnal}
             reducedMotion={reducedMotion}
           />
         </Suspense>
       )}
 
-      {/* Minimalist Top Crest Bar (zero clunky card box or bottom dock obstruction) */}
+      {/* Minimalist Frosted Header Bar */}
       <header className={`top-crest-bar ${isNocturnal ? 'is-nocturnal' : ''}`}>
         <a
           href="#top"
@@ -329,7 +320,7 @@ export default function App() {
       />
 
       <main className="kankotri-shell">
-        {/* CHAPTER 01: Pinned Opening Kankotri Unfold */}
+        {/* CHAPTER 01: Sticky Compositor-Pinned Opening Kankotri Unfold */}
         <SequenceStage
           id="top"
           seqName="ch01"
@@ -339,23 +330,18 @@ export default function App() {
           posterAlt="Handcrafted ivory cotton-rag Gujarati wedding kankotri sealed with crimson wax and braided thread"
           eager
           pinned
-          pinRunway="+=135%"
-          motionFinishAt={0.68}
+          runwayHeight="215svh"
+          motionFinishAt={0.72}
           reducedMotion={reducedMotion}
-          onProgressChange={setCh01Progress}
+          onScrub={handleCh01Scrub}
         >
-          {/* Top Opening Hero Lockup */}
+          {/* Top Greeting Lockup (fades out cleanly once envelope begins opening so inner card never duplicates) */}
           <div
-            className="scrim-top-light"
+            ref={ch01TopTitleRef}
+            className="chapter-top-overlay scrim-top-light"
             style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              zIndex: 8,
-              padding: '58px 20px 26px',
-              textAlign: 'center',
-              pointerEvents: 'none',
+              opacity: reducedMotion ? 0 : 1,
+              willChange: 'opacity, transform',
             }}
           >
             <div className="gu-ui" style={{ fontSize: 12, fontWeight: 700, color: '#b83227', letterSpacing: '0.05em' }}>
@@ -364,32 +350,20 @@ export default function App() {
             <h1 className="gu-text" style={{ margin: '2px 0 0', fontSize: 31, color: '#182538', fontWeight: 700 }}>
               {weddingData.couple.namesGu}
             </h1>
-            <div
-              className="en-display"
-              style={{
-                display: 'inline-block',
-                fontSize: 19,
-                fontStyle: 'italic',
-                color: '#7d5b28',
-                marginTop: -2,
-                padding: '1px 12px',
-                borderRadius: 999,
-                background: envelopeOpened ? 'rgba(247, 242, 231, 0.9)' : 'transparent',
-                transition: 'background-color 0.35s ease',
-              }}
-            >
+            <div className="en-display" style={{ fontSize: 19, fontStyle: 'italic', color: '#7d5b28', marginTop: -2 }}>
               {weddingData.couple.namesEn} · {weddingData.weddingDates.summaryEn}
             </div>
           </div>
 
-          {/* Open Folio Inner Card Crest (appears once Patola flaps part open) */}
+          {/* Inner Patola Card Crest (emerges gracefully when flaps part open) */}
           <div
+            ref={ch01InnerCardRef}
             style={{
               position: 'absolute',
-              top: '37%',
-              left: '28%',
-              right: '28%',
-              height: '26%',
+              top: '35%',
+              left: '22%',
+              right: '22%',
+              height: '28%',
               zIndex: 8,
               display: 'flex',
               flexDirection: 'column',
@@ -398,29 +372,28 @@ export default function App() {
               textAlign: 'center',
               padding: 8,
               pointerEvents: 'none',
-              opacity: envelopeOpened ? 1 : 0,
-              transform: envelopeOpened ? 'scale(1)' : 'scale(0.94)',
-              transition: 'opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1)',
+              opacity: reducedMotion ? 1 : 0,
+              willChange: 'opacity, transform',
             }}
           >
-            <div className="gu-ui" style={{ fontSize: 'clamp(9.5px, 2.7vw, 11px)', fontWeight: 700, color: '#b83227' }}>
+            <div className="gu-ui" style={{ fontSize: 'clamp(10px, 2.8vw, 11.5px)', fontWeight: 700, color: '#b83227' }}>
               {weddingData.brand.kankotriLabel}
             </div>
             <div className="editorial-rule" style={{ marginBlock: 4 }}>
               <span className="editorial-diamond" style={{ width: 4, height: 4 }} />
             </div>
-            <div className="gu-text" style={{ fontSize: 'clamp(14px, 4.1vw, 17px)', fontWeight: 700, color: '#182538' }}>
+            <div className="gu-text" style={{ fontSize: 'clamp(16px, 4.5vw, 19px)', fontWeight: 700, color: '#182538' }}>
               {weddingData.couple.namesGu}
             </div>
-            <div style={{ fontSize: 'clamp(9px, 2.5vw, 10.5px)', fontWeight: 600, color: '#5a4e42', marginTop: 2 }}>
+            <div style={{ fontSize: 'clamp(9.5px, 2.6vw, 11px)', fontWeight: 600, color: '#5a4e42', marginTop: 2 }}>
               {weddingData.weddingDates.summaryGu}
             </div>
-            <div style={{ fontSize: 'clamp(8.5px, 2.3vw, 10px)', color: '#7d5b28', marginTop: 1 }}>
+            <div style={{ fontSize: 'clamp(9px, 2.4vw, 10.5px)', color: '#7d5b28', marginTop: 1 }}>
               {weddingData.weddingDates.cityEn}
             </div>
           </div>
 
-          {/* Bottom Opening Action Cue */}
+          {/* Bottom Action Cue */}
           <div
             className="scrim-bottom-light"
             style={{
@@ -438,7 +411,7 @@ export default function App() {
             }}
           >
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-              {!envelopeOpened ? (
+              {!showOpenedEnvelope ? (
                 <button
                   type="button"
                   onClick={handleOpenEnvelope}
@@ -481,12 +454,16 @@ export default function App() {
           </div>
         </SequenceStage>
 
-        {/* CHAPTER 02: Auspicious Ganesha Invocation (Breathing Stationery Plate) */}
+        {/* CHAPTER 02: Auspicious Ganesha Invocation Plate */}
         <section
           id="ganesh-scene"
-          className="pinned-stage edge-feather-light"
+          className="sticky-stage"
           aria-label="Shree Ganeshay Namah Invocation"
-          style={{ backgroundColor: '#efe9db', height: reducedMotion ? 'auto' : '92svh' }}
+          style={{
+            position: 'relative',
+            backgroundColor: '#efe9db',
+            height: reducedMotion ? 'auto' : '94svh',
+          }}
         >
           <div className="stage-frame-box">
             <img
@@ -496,18 +473,10 @@ export default function App() {
               loading="lazy"
               decoding="async"
             />
+            <div className="edge-feather-light" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 4 }} />
           </div>
 
-          <div
-            style={{
-              position: 'absolute',
-              top: '10%',
-              left: 20,
-              right: 20,
-              zIndex: 8,
-              textAlign: 'center',
-            }}
-          >
+          <div className="chapter-top-overlay scrim-top-light">
             <div style={{ fontSize: 10, letterSpacing: '0.2em', color: '#7d5b28', fontWeight: 700, textTransform: 'uppercase' }}>
               Chapter II · મંગલાચરણ
             </div>
@@ -517,13 +486,16 @@ export default function App() {
           </div>
 
           <div
+            className="scrim-bottom-light"
             style={{
               position: 'absolute',
-              bottom: '8%',
-              left: 24,
-              right: 24,
+              bottom: 0,
+              left: 0,
+              right: 0,
               zIndex: 8,
+              padding: '28px 24px 36px',
               textAlign: 'center',
+              pointerEvents: 'none',
             }}
           >
             <p className="gu-text" style={{ margin: 0, fontSize: 13.5, color: '#3b3229', fontWeight: 500 }}>
@@ -532,7 +504,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* CHAPTER 03: Pinned Two Kites Over Surat -> Vertical Thread Handoff */}
+        {/* CHAPTER 03: Two Kites Over Surat -> Vertical Thread Handoff */}
         <SequenceStage
           id="kites-scene"
           seqName="ch03"
@@ -541,25 +513,11 @@ export default function App() {
           reducedEndPosterSrc="/assets/posters/ch03_end_poster.webp"
           posterAlt="Saffron and forest-teal kites drifting over historic Surat wooden rooftops until their strings braid into one thread"
           pinned
-          pinRunway="+=135%"
-          motionFinishAt={0.78}
+          runwayHeight="205svh"
+          motionFinishAt={0.80}
           reducedMotion={reducedMotion}
-          onProgressChange={setCh03Progress}
         >
-          <div
-            style={{
-              position: 'absolute',
-              top: '8%',
-              left: 22,
-              right: 22,
-              zIndex: 8,
-              textAlign: 'center',
-              pointerEvents: 'none',
-              opacity: reducedMotion ? 1 : ch03Progress > 0.15 ? 1 : 0.72,
-              transform: reducedMotion ? 'none' : `translateY(${Math.max(0, (0.35 - ch03Progress) * 20)}px)`,
-              transition: 'opacity 0.35s ease',
-            }}
-          >
+          <div className="chapter-top-overlay scrim-top-light">
             <div style={{ fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b83227', fontWeight: 700 }}>
               Chapter III · સુરતનું આકાશ
             </div>
@@ -575,7 +533,7 @@ export default function App() {
         {/* CHAPTER 04: Editorial Couple Spread Catching the Vertical Thread */}
         <CoupleStoryChapter reducedMotion={reducedMotion} />
 
-        {/* CHAPTER 05: Pinned Haveli Family Welcome Portal */}
+        {/* CHAPTER 05: Sticky Haveli Family Welcome Portal */}
         <SequenceStage
           id="family-scene"
           seqName="ch05"
@@ -584,27 +542,11 @@ export default function App() {
           reducedEndPosterSrc="/assets/posters/ch05_end_poster.webp"
           posterAlt="Carved dark teakwood Gujarati haveli doors adorned with fresh marigold and Asopalav toran swinging open"
           pinned
-          pinRunway="+=130%"
+          runwayHeight="205svh"
           motionFinishAt={0.82}
           reducedMotion={reducedMotion}
-          onProgressChange={setCh05Progress}
         >
-          <div
-            className="scrim-top-light"
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              zIndex: 8,
-              padding: '62px 22px 42px',
-              textAlign: 'center',
-              pointerEvents: 'none',
-              opacity: reducedMotion ? 1 : ch05Progress < 0.45 ? 1 : Math.max(0, 1 - (ch05Progress - 0.45) * 2.5),
-              transform: reducedMotion ? 'none' : `translateY(${ch05Progress > 0.45 ? -(ch05Progress - 0.45) * 32 : 0}px)`,
-              transition: 'opacity 0.25s ease',
-            }}
-          >
+          <div className="chapter-top-overlay scrim-top-light">
             <div style={{ fontSize: 10.5, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#b83227', fontWeight: 700 }}>
               {weddingData.familyInvite.blessingLineGu}
             </div>
@@ -620,7 +562,7 @@ export default function App() {
           </div>
         </SequenceStage>
 
-        {/* CHAPTER 06 -> 07: Pinned Sunlit Mehendi Courtyard -> Twilight Sangeet Diyas */}
+        {/* CHAPTER 06 -> 07: Sunlit Mehendi Courtyard -> Twilight Sangeet Diyas */}
         <SequenceStage
           id="courtyard-scene"
           seqName="ch07"
@@ -628,27 +570,20 @@ export default function App() {
           posterSrc="/assets/posters/ch06_poster.webp"
           reducedEndPosterSrc="/assets/posters/ch07_poster.webp"
           posterAlt="Traditional Gujarati haveli courtyard transitioning from afternoon Mehendi sunlight to twilight Sangeet diyas"
-          nocturnal={reducedMotion || ch07Progress >= 0.44}
+          nocturnal={showNightCourtyard}
           pinned
-          pinRunway="+=160%"
-          motionFinishAt={0.78}
+          runwayHeight="240svh"
+          motionFinishAt={0.82}
           reducedMotion={reducedMotion}
-          onProgressChange={handleCourtyardProgress}
+          onScrub={handleCourtyardScrub}
         >
-          {/* Ch.06 Afternoon Mehendi */}
+          {/* Ch.06 Afternoon Mehendi (fades cleanly out 0.30..0.39) */}
           <div
-            className="scrim-top-light"
+            ref={ch06PlateRef}
+            className="chapter-top-overlay scrim-top-light"
             style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              zIndex: 8,
-              padding: '62px 20px 40px',
-              textAlign: 'center',
-              pointerEvents: 'none',
-              opacity: reducedMotion ? 0 : ch07Progress < 0.44 ? 1 : 0,
-              transition: 'opacity 0.45s ease',
+              opacity: reducedMotion ? 0 : 1,
+              willChange: 'opacity',
             }}
           >
             <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#1a4a46', fontWeight: 700 }}>
@@ -662,20 +597,13 @@ export default function App() {
             </div>
           </div>
 
-          {/* Ch.07 Evening Sangeet */}
+          {/* Ch.07 Evening Sangeet (fades cleanly in 0.46..0.56 with ZERO overlap against Ch.06) */}
           <div
-            className="scrim-top-indigo"
+            ref={ch07PlateRef}
+            className="chapter-top-overlay scrim-top-indigo"
             style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              zIndex: 8,
-              padding: '62px 20px 42px',
-              textAlign: 'center',
-              pointerEvents: 'none',
-              opacity: reducedMotion || ch07Progress >= 0.44 ? 1 : 0,
-              transition: 'opacity 0.45s ease',
+              opacity: reducedMotion ? 1 : 0,
+              willChange: 'opacity',
             }}
           >
             <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
@@ -690,10 +618,10 @@ export default function App() {
           </div>
         </SequenceStage>
 
-        {/* BESPOKE CH07 -> CH08 WIPE: Pinned Patan Patola Silk Curtain */}
+        {/* CH07 -> CH08 WIPE: Full-Bleed Sticky Patan Patola Silk Interlude */}
         <PatolaWipeSection reducedMotion={reducedMotion} />
 
-        {/* CHAPTER 08: Pinned Jaan Aagman Pol Street Procession */}
+        {/* CHAPTER 08: Jaan Aagman Pol Street Procession */}
         <SequenceStage
           id="jaan-scene"
           seqName="ch08"
@@ -704,23 +632,11 @@ export default function App() {
           focalPoint="35% 75%"
           nocturnal
           pinned
-          pinRunway="+=135%"
-          motionFinishAt={0.78}
+          runwayHeight="210svh"
+          motionFinishAt={0.80}
           reducedMotion={reducedMotion}
         >
-          <div
-            className="scrim-top-indigo"
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              zIndex: 8,
-              padding: '62px 20px 46px',
-              textAlign: 'center',
-              pointerEvents: 'none',
-            }}
-          >
+          <div className="chapter-top-overlay scrim-top-indigo">
             <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
               Chapter VIII · Sunday Evening
             </div>
@@ -736,7 +652,7 @@ export default function App() {
           </div>
         </SequenceStage>
 
-        {/* CHAPTER 09: Pinned Hastmelap Knot -> Mandap Muhurat Climax */}
+        {/* CHAPTER 09: Hastmelap Knot -> Mandap Muhurat Climax */}
         <SequenceStage
           id="mandap-scene"
           seqName="ch09"
@@ -746,25 +662,18 @@ export default function App() {
           posterAlt="Braided kanku-ivory sacred Hastmelap knot resolving into the illuminated carved teak wedding Mandap"
           nocturnal
           pinned
-          pinRunway="+=155%"
-          motionFinishAt={0.75}
+          runwayHeight="235svh"
+          motionFinishAt={0.78}
           reducedMotion={reducedMotion}
-          onProgressChange={setCh09Progress}
+          onScrub={handleMandapScrub}
         >
-          {/* Sacred Knot Title */}
+          {/* Sacred Knot Title (fades cleanly out 0.28..0.36) */}
           <div
-            className="scrim-top-indigo"
+            ref={ch09KnotRef}
+            className="chapter-top-overlay scrim-top-indigo"
             style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              zIndex: 8,
-              padding: '62px 20px 38px',
-              textAlign: 'center',
-              pointerEvents: 'none',
-              opacity: !reducedMotion && ch09Progress < 0.36 ? 1 : 0,
-              transition: 'opacity 0.4s ease',
+              opacity: reducedMotion ? 0 : 1,
+              willChange: 'opacity',
             }}
           >
             <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
@@ -778,20 +687,13 @@ export default function App() {
             </div>
           </div>
 
-          {/* Settled Mandap Muhurat Reveal */}
+          {/* Settled Mandap Muhurat Reveal (fades cleanly in 0.41..0.52 with ZERO overlap) */}
           <div
-            className="scrim-top-indigo"
+            ref={ch09MandapRef}
+            className="chapter-top-overlay scrim-top-indigo"
             style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              zIndex: 8,
-              padding: '62px 20px 42px',
-              textAlign: 'center',
-              pointerEvents: 'none',
-              opacity: reducedMotion || ch09Progress >= 0.36 ? 1 : 0,
-              transition: 'opacity 0.45s ease',
+              opacity: reducedMotion ? 1 : 0,
+              willChange: 'opacity',
             }}
           >
             <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
@@ -806,6 +708,7 @@ export default function App() {
           </div>
 
           <div
+            ref={ch09BottomRef}
             className="scrim-bottom-indigo"
             style={{
               position: 'absolute',
@@ -815,8 +718,8 @@ export default function App() {
               zIndex: 8,
               padding: '38px 18px max(24px, env(safe-area-inset-bottom))',
               textAlign: 'center',
-              opacity: reducedMotion || ch09Progress >= 0.35 ? 1 : 0.72,
-              transition: 'opacity 0.4s ease',
+              opacity: reducedMotion ? 1 : 0.72,
+              willChange: 'opacity',
             }}
           >
             <div style={{ fontSize: 12.5, color: '#efe9db', marginBottom: 10 }}>

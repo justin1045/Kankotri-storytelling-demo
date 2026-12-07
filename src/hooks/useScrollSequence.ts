@@ -7,9 +7,54 @@ interface UseScrollSequenceOptions {
   frameCount: number;
   enabled: boolean;
   eager?: boolean;
-  containerRef: React.RefObject<HTMLElement | null>;
+  runwayRef: React.RefObject<HTMLElement | null>;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   initialProgress?: number;
+}
+
+interface FetchJob {
+  seqName: string;
+  index: number;
+  priority: number;
+  run: () => Promise<void>;
+}
+
+/**
+ * Shared global download/decode queue across all sequence chapters.
+ * Prevents off-screen chapters from saturating mobile network connections or
+ * causing concurrent bitmap decode spikes during active thumb scrolling.
+ */
+const MAX_CONCURRENT_JOBS = 3;
+let activeJobCount = 0;
+const pendingQueue: FetchJob[] = [];
+
+function scheduleFetchJob(job: FetchJob) {
+  pendingQueue.push(job);
+  pendingQueue.sort((a, b) => a.priority - b.priority);
+  drainQueue();
+}
+
+function drainQueue() {
+  while (activeJobCount < MAX_CONCURRENT_JOBS && pendingQueue.length > 0) {
+    const next = pendingQueue.shift();
+    if (!next) break;
+    activeJobCount++;
+    next
+      .run()
+      .catch(() => {})
+      .finally(() => {
+        activeJobCount--;
+        drainQueue();
+      });
+  }
+}
+
+function removeSeqJobs(seqName: string) {
+  for (let i = pendingQueue.length - 1; i >= 0; i--) {
+    if (pendingQueue[i].seqName === seqName) {
+      pendingQueue.splice(i, 1);
+    }
+  }
 }
 
 function getAssetDimensions(asset: FrameAsset): { w: number; h: number } {
@@ -21,16 +66,18 @@ function getAssetDimensions(asset: FrameAsset): { w: number; h: number } {
 }
 
 /**
- * Progressively loads WebP sequence frames into off-thread ImageBitmaps
- * and performs smooth sub-frame optical cross-blending (globalAlpha) so
- * slow mobile thumb-scrubs glide like 60fps liquid cinema.
+ * Mobile-tuned WebP sequence loader & 2D compositor:
+ * - Backs canvas at source-native 432x768 ceiling (GPU CSS upscales cleanly with zero 2x CPU blit cost)
+ * - Keyframe-first + sequential infill inside a global concurrency-capped queue
+ * - Skips redundant double-blending during fast thumb flicks; cross-blends smoothly when slowing/holding
+ * - Evicts decoded ImageBitmaps from far off-screen chapters (retaining key anchors) to keep VRAM low
  */
 export function useScrollSequence({
   seqName,
   frameCount,
   enabled,
   eager = false,
-  containerRef,
+  runwayRef,
   canvasRef,
   initialProgress = 0,
 }: UseScrollSequenceOptions) {
@@ -40,22 +87,26 @@ export function useScrollSequence({
   const lastDrawKeyRef = useRef('');
   const progressRef = useRef(initialProgress);
   const canvasSizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
+  const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
+  const cancelledRef = useRef(false);
   const [firstFrameReady, setFirstFrameReady] = useState(false);
 
-  // Measure canvas once and observe resizes cleanly without scroll-time layout reads
+  // Measure canvas backing dimensions once — capped to native asset ceiling (432x768)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !enabled) return;
 
     const updateSize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const cw = canvas.clientWidth || 390;
       const ch = canvas.clientHeight || 693;
-      const tw = Math.max(300, Math.round(cw * dpr));
-      const th = Math.max(533, Math.round(ch * dpr));
+      // Match natural 432x768 WebP resolution ceiling: eliminates unnecessary CPU bilinear scaling
+      const scaleToSourceMax = Math.min(1.15, 432 / Math.max(1, cw));
+      const tw = Math.max(320, Math.min(480, Math.round(cw * scaleToSourceMax)));
+      const th = Math.max(568, Math.min(860, Math.round(ch * scaleToSourceMax)));
       if (canvas.width !== tw || canvas.height !== th) {
         canvas.width = tw;
         canvas.height = th;
+        ctxRef.current = canvas.getContext('2d', { alpha: false, desynchronized: true });
       }
       canvasSizeRef.current = { w: tw, h: th };
       lastDrawKeyRef.current = '';
@@ -77,7 +128,7 @@ export function useScrollSequence({
       const drawH = srcH * scale;
       const dx = (targetW - drawW) * 0.5;
       const dy = (targetH - drawH) * 0.5;
-      ctx.globalAlpha = alpha;
+      if (ctx.globalAlpha !== alpha) ctx.globalAlpha = alpha;
       ctx.drawImage(asset, dx, dy, drawW, drawH);
     },
     []
@@ -98,7 +149,7 @@ export function useScrollSequence({
   );
 
   const drawBlendedAtProgress = useCallback(
-    (progress: number) => {
+    (progress: number, fastFlick = false) => {
       const canvas = canvasRef.current;
       if (!canvas) return;
       const { w: targetW, h: targetH } = canvasSizeRef.current;
@@ -115,12 +166,20 @@ export function useScrollSequence({
       const asset0 = framesRef.current[k0];
       if (!asset0) return;
 
-      const canBlend = i1 !== i0 && frac > 0.03 && loadedFlagsRef.current[i1] && framesRef.current[i1];
-      const drawKey = canBlend ? `${k0}-${i1}-${Math.round(frac * 20)}` : `${k0}`;
+      // Single crisp blit during fast swipe; sub-frame optical blend when gliding smoothly
+      const canBlend =
+        !fastFlick &&
+        i1 !== i0 &&
+        frac > 0.06 &&
+        frac < 0.94 &&
+        loadedFlagsRef.current[i1] &&
+        framesRef.current[i1];
+      const drawKey = canBlend ? `${k0}-${i1}-${Math.round(frac * 14)}` : `${k0}`;
       if (drawKey === lastDrawKeyRef.current) return;
 
-      const ctx = canvas.getContext('2d', { alpha: false });
+      const ctx = ctxRef.current || canvas.getContext('2d', { alpha: false });
       if (!ctx) return;
+      ctxRef.current = ctx;
 
       drawCover(ctx, asset0, targetW, targetH, 1);
       if (canBlend) {
@@ -129,138 +188,184 @@ export function useScrollSequence({
           drawCover(ctx, asset1, targetW, targetH, frac);
         }
       }
-      ctx.globalAlpha = 1;
+      if (ctx.globalAlpha !== 1) ctx.globalAlpha = 1;
       lastDrawKeyRef.current = drawKey;
     },
     [canvasRef, drawCover, findNearestLoadedIndex, frameCount]
   );
 
   const setProgress = useCallback(
-    (progress: number) => {
+    (progress: number, fastFlick = false) => {
       const clamped = Math.max(0, Math.min(1, progress));
       progressRef.current = clamped;
       if (!enabled) return;
-      drawBlendedAtProgress(clamped);
+      drawBlendedAtProgress(clamped, fastFlick);
     },
     [drawBlendedAtProgress, enabled]
   );
 
-  const startFetching = useCallback(() => {
-    if (startedLoadRef.current || !enabled) return;
-    startedLoadRef.current = true;
+  const enqueueSequenceFrames = useCallback(
+    (priorityBase: number) => {
+      if (!enabled) return;
+      cancelledRef.current = false;
 
-    framesRef.current = new Array(frameCount).fill(null);
-    loadedFlagsRef.current = new Array(frameCount).fill(false);
-
-    // Coarse-to-fine loading order so rapid flicks always hit sharp keyframes first
-    const priorityOrder: number[] = [];
-    const anchors = [0, frameCount - 1, Math.floor(frameCount * 0.5), Math.floor(frameCount * 0.25), Math.floor(frameCount * 0.75)];
-    for (const a of anchors) {
-      if (a >= 0 && a < frameCount && !priorityOrder.includes(a)) priorityOrder.push(a);
-    }
-    for (let step = 2; step <= 4; step += 2) {
-      for (let i = 0; i < frameCount; i += step) {
-        if (!priorityOrder.includes(i)) priorityOrder.push(i);
+      if (framesRef.current.length !== frameCount) {
+        framesRef.current = new Array(frameCount).fill(null);
+        loadedFlagsRef.current = new Array(frameCount).fill(false);
       }
-    }
-    for (let i = 0; i < frameCount; i++) {
-      if (!priorityOrder.includes(i)) priorityOrder.push(i);
-    }
 
-    let cancelled = false;
+      // 1) Evenly spaced key anchors for immediate continuous sweep feedback (~7 files)
+      const order: number[] = [];
+      const stride = Math.max(3, Math.floor(frameCount / 7));
+      for (let i = 0; i < frameCount; i += stride) order.push(i);
+      if (!order.includes(frameCount - 1)) order.push(frameCount - 1);
+      // 2) Sequential infill so scrubbing never jumps backward across gaps
+      for (let i = 0; i < frameCount; i++) {
+        if (!order.includes(i)) order.push(i);
+      }
 
-    const loadIndex = async (i: number): Promise<void> => {
-      if (cancelled) return;
-      const frameNum = String(i + 1).padStart(3, '0');
-      const src = `/assets/seq/${seqName}/frame_${frameNum}.webp`;
+      order.forEach((frameIdx, rank) => {
+        if (loadedFlagsRef.current[frameIdx] && framesRef.current[frameIdx]) return;
 
-      await new Promise<void>((resolve) => {
-        const img = new Image();
-        img.decoding = 'async';
-        img.src = src;
-        img.onload = async () => {
-          if (cancelled) {
-            resolve();
-            return;
-          }
-          let finalAsset: FrameAsset = img;
-          if (typeof createImageBitmap === 'function') {
-            try {
-              finalAsset = await createImageBitmap(img);
-            } catch {
-              finalAsset = img;
-            }
-          }
-          if (cancelled) {
-            if (typeof ImageBitmap !== 'undefined' && finalAsset instanceof ImageBitmap) {
-              finalAsset.close();
-            }
-            resolve();
-            return;
-          }
-          framesRef.current[i] = finalAsset;
-          loadedFlagsRef.current[i] = true;
-          if (i === 0) {
-            setFirstFrameReady(true);
-          }
-          const activeIdx = Math.round(progressRef.current * (frameCount - 1));
-          if (Math.abs(activeIdx - i) <= 2 || !lastDrawKeyRef.current) {
-            lastDrawKeyRef.current = '';
-            drawBlendedAtProgress(progressRef.current);
-          }
-          resolve();
-        };
-        img.onerror = () => resolve();
+        scheduleFetchJob({
+          seqName,
+          index: frameIdx,
+          priority: priorityBase + rank,
+          run: () =>
+            new Promise<void>((resolve) => {
+              if (cancelledRef.current || loadedFlagsRef.current[frameIdx]) {
+                resolve();
+                return;
+              }
+              const frameNum = String(frameIdx + 1).padStart(3, '0');
+              const src = `/assets/seq/${seqName}/frame_${frameNum}.webp`;
+              const img = new Image();
+              img.decoding = 'async';
+              img.src = src;
+
+              img.onload = async () => {
+                if (cancelledRef.current) {
+                  resolve();
+                  return;
+                }
+                let asset: FrameAsset = img;
+                if (typeof createImageBitmap === 'function') {
+                  try {
+                    asset = await createImageBitmap(img);
+                  } catch {
+                    asset = img;
+                  }
+                }
+                if (cancelledRef.current) {
+                  if (typeof ImageBitmap !== 'undefined' && asset instanceof ImageBitmap) {
+                    asset.close();
+                  }
+                  resolve();
+                  return;
+                }
+                framesRef.current[frameIdx] = asset;
+                loadedFlagsRef.current[frameIdx] = true;
+                if (frameIdx === 0) {
+                  setFirstFrameReady(true);
+                }
+                const activeIdx = Math.round(progressRef.current * (frameCount - 1));
+                if (Math.abs(activeIdx - frameIdx) <= 3 || !lastDrawKeyRef.current) {
+                  lastDrawKeyRef.current = '';
+                  drawBlendedAtProgress(progressRef.current);
+                }
+                resolve();
+              };
+              img.onerror = () => resolve();
+            }),
+        });
       });
-    };
+    },
+    [drawBlendedAtProgress, enabled, frameCount, seqName]
+  );
 
-    let cursor = 0;
-    const worker = async () => {
-      while (cursor < priorityOrder.length && !cancelled) {
-        const nextIdx = priorityOrder[cursor++];
-        await loadIndex(nextIdx);
+  const evictOffscreenBitmaps = useCallback(() => {
+    const mid = Math.floor(frameCount * 0.5);
+    const keep = new Set([0, mid, frameCount - 1]);
+    for (let i = 0; i < framesRef.current.length; i++) {
+      if (keep.has(i)) continue;
+      const asset = framesRef.current[i];
+      if (asset && typeof ImageBitmap !== 'undefined' && asset instanceof ImageBitmap) {
+        asset.close();
       }
-    };
-    void Promise.all([worker(), worker(), worker()]);
-
-    return () => {
-      cancelled = true;
-      for (const asset of framesRef.current) {
-        if (typeof ImageBitmap !== 'undefined' && asset instanceof ImageBitmap) {
-          asset.close();
-        }
-      }
-    };
-  }, [drawBlendedAtProgress, enabled, frameCount, seqName]);
+      framesRef.current[i] = null;
+      loadedFlagsRef.current[i] = false;
+    }
+    startedLoadRef.current = false;
+  }, [frameCount]);
 
   useEffect(() => {
     if (!enabled) return;
+
     if (eager) {
-      const timer = window.setTimeout(() => {
-        startFetching();
-      }, 240);
-      return () => window.clearTimeout(timer);
+      const id = window.setTimeout(() => {
+        if (!startedLoadRef.current) {
+          startedLoadRef.current = true;
+          enqueueSequenceFrames(0);
+        }
+      }, 120);
+      return () => {
+        window.clearTimeout(id);
+        cancelledRef.current = true;
+        removeSeqJobs(seqName);
+        for (const asset of framesRef.current) {
+          if (typeof ImageBitmap !== 'undefined' && asset instanceof ImageBitmap) asset.close();
+        }
+      };
     }
-    const el = containerRef.current;
+
+    const el = runwayRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
-      return startFetching();
+      startedLoadRef.current = true;
+      enqueueSequenceFrames(100);
+      return;
     }
-    let cleanupFetch: (() => void) | undefined;
-    const observer = new IntersectionObserver(
+
+    // Load within ~900px of viewport; evict decoded non-anchor bitmaps if scrolled >2600px away
+    const nearObserver = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          cleanupFetch = startFetching();
-          observer.disconnect();
+        const entry = entries[0];
+        if (!entry) return;
+        if (entry.isIntersecting) {
+          if (!startedLoadRef.current) {
+            startedLoadRef.current = true;
+            const distPriority = Math.min(800, Math.round(Math.abs(entry.boundingClientRect.top) / 10));
+            enqueueSequenceFrames(100 + distPriority);
+          }
         }
       },
-      { rootMargin: '1200px 0px' }
+      { rootMargin: '950px 0px' }
     );
-    observer.observe(el);
+
+    const farObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry && !entry.isIntersecting && startedLoadRef.current) {
+          cancelledRef.current = true;
+          removeSeqJobs(seqName);
+          evictOffscreenBitmaps();
+        }
+      },
+      { rootMargin: '2600px 0px' }
+    );
+
+    nearObserver.observe(el);
+    farObserver.observe(el);
+
     return () => {
-      observer.disconnect();
-      cleanupFetch?.();
+      nearObserver.disconnect();
+      farObserver.disconnect();
+      cancelledRef.current = true;
+      removeSeqJobs(seqName);
+      for (const asset of framesRef.current) {
+        if (typeof ImageBitmap !== 'undefined' && asset instanceof ImageBitmap) asset.close();
+      }
     };
-  }, [containerRef, eager, enabled, startFetching]);
+  }, [eager, enabled, enqueueSequenceFrames, evictOffscreenBitmaps, runwayRef, seqName]);
 
   return { setProgress, firstFrameReady };
 }

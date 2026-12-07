@@ -62,13 +62,6 @@ body {
   font-family: var(--font-en-serif);
 }
 
-.gold-foil {
-  background: linear-gradient(120deg, #9a6e30 0%, #dfc078 46%, #8e6325 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 /* Subtle cotton-paper fiber grain overlay */
 .cotton-grain {
   background-color: var(--cotton-ivory);
@@ -78,7 +71,7 @@ body {
   background-position: 0 0, 11px 13px;
 }
 
-/* Phone-width editorial stage centered on desktop, edge-to-edge on mobile */
+/* Phone-width editorial stage — overflow-x: clip preserves native position: sticky! */
 .kankotri-shell {
   position: relative;
   width: 100%;
@@ -136,7 +129,7 @@ body {
   border-bottom: 0.5px solid rgba(181, 138, 74, 0.65);
 }
 
-/* Ultra-clean minimalist floating header (zero heavy card box) */
+/* Clean crisp floating header with subtle hairline separation for guaranteed legibility over photography */
 .top-crest-bar {
   position: fixed;
   top: 0;
@@ -148,28 +141,32 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: max(10px, env(safe-area-inset-top)) 14px 12px;
-  background: linear-gradient(
-    to bottom,
-    rgba(247, 242, 231, 0.92) 0%,
-    rgba(247, 242, 231, 0.68) 60%,
-    rgba(247, 242, 231, 0) 100%
-  );
+  padding: max(8px, env(safe-area-inset-top)) 14px 9px;
+  background: rgba(247, 242, 231, 0.9);
+  border-bottom: 0.5px solid rgba(181, 138, 74, 0.3);
   color: var(--ink-dark);
-  transition: color 0.38s ease, background 0.38s ease;
+  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .top-crest-bar.is-nocturnal {
-  background: linear-gradient(
-    to bottom,
-    rgba(15, 24, 38, 0.92) 0%,
-    rgba(15, 24, 38, 0.68) 60%,
-    rgba(15, 24, 38, 0) 100%
-  );
+  background: rgba(15, 24, 38, 0.88);
+  border-bottom-color: rgba(223, 139, 37, 0.28);
   color: var(--cotton-ivory);
 }
 
-/* Refined minimal buttons (stationery tactile aesthetic) */
+/* Consistent safe clearance below header for every overlay title plate */
+.chapter-top-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 8;
+  padding: max(60px, calc(env(safe-area-inset-top) + 48px)) 20px 36px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Tactile stationery buttons (no heavy GPU backdrop-blur per scroll pixel) */
 .kankotri-btn {
   display: inline-flex;
   align-items: center;
@@ -184,8 +181,7 @@ body {
   padding: 8px 15px;
   border-radius: 999px;
   letter-spacing: 0.01em;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease,
-    border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: transform 0.18s ease, background-color 0.2s ease, border-color 0.2s ease;
   text-decoration: none;
 }
 
@@ -196,19 +192,17 @@ body {
 .kankotri-btn-crimson {
   background: linear-gradient(135deg, #b83227 0%, #962218 100%);
   color: #fff9ef;
-  box-shadow: 0 8px 24px rgba(141, 32, 23, 0.28), inset 0 1px 0 rgba(255, 236, 204, 0.24);
+  box-shadow: 0 6px 20px rgba(141, 32, 23, 0.26), inset 0 1px 0 rgba(255, 236, 204, 0.24);
 }
 
 .kankotri-btn-brass {
-  background: rgba(247, 242, 231, 0.86);
+  background: rgba(247, 242, 231, 0.94);
   color: #182538;
-  border: 1px solid rgba(181, 138, 74, 0.6);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(181, 138, 74, 0.62);
 }
 
 .is-nocturnal .kankotri-btn-brass {
-  background: rgba(24, 37, 56, 0.72);
+  background: rgba(24, 37, 56, 0.85);
   color: #f7f2e7;
   border-color: rgba(223, 139, 37, 0.55);
 }
@@ -220,46 +214,53 @@ body {
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  border: 1px solid rgba(181, 138, 74, 0.45);
-  background: rgba(247, 242, 231, 0.7);
+  border: 1px solid rgba(181, 138, 74, 0.48);
+  background: rgba(247, 242, 231, 0.85);
   color: inherit;
   cursor: pointer;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  transition: transform 0.18s ease, background-color 0.2s ease;
+  transition: transform 0.16s ease, background-color 0.2s ease;
 }
 
 .is-nocturnal .kankotri-icon-btn {
-  background: rgba(24, 37, 56, 0.65);
-  border-color: rgba(223, 139, 37, 0.45);
+  background: rgba(24, 37, 56, 0.78);
+  border-color: rgba(223, 139, 37, 0.48);
 }
 
-/* Full-bleed pinned cinema chapter stage (svh prevents mobile URL-bar jump) */
-.pinned-stage {
+/* Native CSS Sticky Cinema Architecture (zero GSAP pin-spacer jumps!) */
+.pin-runway {
   position: relative;
   width: 100%;
+  background-color: var(--cotton-ivory);
+}
+
+.pin-runway.is-nocturnal {
+  background-color: var(--indigo-deep);
+}
+
+.sticky-stage {
+  position: sticky;
+  top: 0;
+  width: 100%;
   height: 100svh;
-  min-height: 620px;
+  min-height: 580px;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   background-color: var(--cotton-ivory);
-  perspective: 1100px;
 }
 
-.pinned-stage.is-nocturnal {
+.sticky-stage.is-nocturnal {
   background-color: var(--indigo-deep);
 }
 
-/* Keeps 9:16 artwork safely centered without cutting off faces/edges on extra-tall phones */
+/* Covers full viewport height cleanly on modern phones without vertical letterbox cut seams */
 .stage-frame-box {
   position: relative;
   width: 100%;
   height: 100%;
-  max-height: 186vw;
+  max-height: 222vw;
   overflow: hidden;
-  transform-style: preserve-3d;
   will-change: transform;
 }
 
@@ -273,21 +274,20 @@ body {
   display: block;
 }
 
-/* Seamless edge feathering so scenes dissolve into matching cotton / indigo with zero box cuts */
+/* Seamless edge feathering directly over artwork container so chapters melt into background */
 .edge-feather-light::before,
 .edge-feather-light::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
-  height: 76px;
+  height: 68px;
   pointer-events: none;
-  z-index: 4;
 }
 
 .edge-feather-light::before {
   top: 0;
-  background: linear-gradient(to bottom, #efe9db 0%, rgba(239, 233, 219, 0.55) 45%, rgba(239, 233, 219, 0) 100%);
+  background: linear-gradient(to bottom, #efe9db 0%, rgba(239, 233, 219, 0.52) 45%, rgba(239, 233, 219, 0) 100%);
 }
 
 .edge-feather-light::after {
@@ -301,9 +301,8 @@ body {
   position: absolute;
   left: 0;
   right: 0;
-  height: 84px;
+  height: 76px;
   pointer-events: none;
-  z-index: 4;
 }
 
 .edge-feather-indigo::before {
@@ -313,15 +312,15 @@ body {
 
 .edge-feather-indigo::after {
   bottom: 0;
-  background: linear-gradient(to top, #0f1826 0%, rgba(15, 24, 38, 0.65) 45%, rgba(15, 24, 38, 0) 100%);
+  background: linear-gradient(to top, #0f1826 0%, rgba(15, 24, 38, 0.72) 45%, rgba(15, 24, 38, 0) 100%);
 }
 
-/* Soft cinema scrims (never harsh rectangular bars) */
+/* Soft cinema scrims (gentle gradients for typography contrast) */
 .scrim-top-light {
   background: linear-gradient(
     to bottom,
     rgba(247, 242, 231, 0.94) 0%,
-    rgba(247, 242, 231, 0.72) 55%,
+    rgba(247, 242, 231, 0.76) 62%,
     rgba(247, 242, 231, 0) 100%
   );
 }
@@ -330,7 +329,7 @@ body {
   background: linear-gradient(
     to top,
     rgba(239, 233, 219, 0.97) 0%,
-    rgba(239, 233, 219, 0.8) 52%,
+    rgba(239, 233, 219, 0.8) 54%,
     rgba(239, 233, 219, 0) 100%
   );
 }
@@ -338,8 +337,8 @@ body {
 .scrim-top-indigo {
   background: linear-gradient(
     to bottom,
-    rgba(15, 24, 38, 0.92) 0%,
-    rgba(15, 24, 38, 0.68) 58%,
+    rgba(15, 24, 38, 0.94) 0%,
+    rgba(15, 24, 38, 0.74) 64%,
     rgba(15, 24, 38, 0) 100%
   );
 }
@@ -353,7 +352,6 @@ body {
   );
 }
 
-/* Subtle scroll cue breathing dot */
 @keyframes gentlePulse {
   0%,
   100% {
@@ -377,7 +375,11 @@ a:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pinned-stage {
+  .pin-runway {
+    height: auto !important;
+  }
+  .sticky-stage {
+    position: relative;
     height: auto;
     min-height: 0;
     aspect-ratio: 9 / 16;
