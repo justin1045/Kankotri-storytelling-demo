@@ -246,13 +246,13 @@ function GuestInvitationView() {
   }, []);
 
   const handleCourtyardScrub = useCallback((d: number) => {
-    const ch06Op = d <= 0.30 ? 1 : clamp01(1 - (d - 0.30) / 0.09);
-    const ch07Op = d < 0.46 ? 0 : clamp01((d - 0.46) / 0.10);
+    const ch06Op = d <= 0.42 ? 1 : clamp01(1 - (d - 0.42) / 0.10);
+    const ch07Op = d < 0.56 ? 0 : clamp01((d - 0.56) / 0.10);
 
     if (ch06PlateRef.current) ch06PlateRef.current.style.opacity = ch06Op.toFixed(3);
     if (ch07PlateRef.current) ch07PlateRef.current.style.opacity = ch07Op.toFixed(3);
 
-    const nightNow = d >= 0.42;
+    const nightNow = d >= 0.54;
     if (nightNow !== courtyardNightRef.current) {
       courtyardNightRef.current = nightNow;
       setCourtyardNight(nightNow);
