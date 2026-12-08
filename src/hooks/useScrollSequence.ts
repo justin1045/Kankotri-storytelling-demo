@@ -53,6 +53,25 @@ function removeSeqJobs(seqName: string) {
   }
 }
 
+/**
+ * Boost priority of frames closest to the user's current active scroll index
+ * so scrubbing/jumping into any chapter paints its active frame immediately.
+ */
+function prioritizeActiveSeq(seqName: string, activeIdx: number) {
+  let reordered = false;
+  for (const job of pendingQueue) {
+    if (job.seqName === seqName) {
+      job.priority = Math.abs(job.index - activeIdx);
+      reordered = true;
+    } else if (job.priority < 50) {
+      job.priority += 80;
+    }
+  }
+  if (reordered) {
+    pendingQueue.sort((a, b) => a.priority - b.priority);
+  }
+}
+
 function getAssetDimensions(asset: FrameAsset): { w: number; h: number } {
   if (typeof ImageBitmap !== 'undefined' && asset instanceof ImageBitmap) {
     return { w: asset.width, h: asset.height };
@@ -81,6 +100,7 @@ export function useScrollSequence({
   const loadedFlagsRef = useRef<boolean[]>([]);
   const startedLoadRef = useRef(false);
   const lastDrawKeyRef = useRef('');
+  const lastDrawnIdxRef = useRef(-1);
   const progressRef = useRef(initialProgress);
   const canvasSizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
@@ -158,6 +178,7 @@ export function useScrollSequence({
       }
       if (ctx.globalAlpha !== 1) ctx.globalAlpha = 1;
       lastDrawKeyRef.current = drawKey;
+      lastDrawnIdxRef.current = k0;
       setHasValidCanvasFrame(true);
       return true;
     },
@@ -204,9 +225,13 @@ export function useScrollSequence({
       const clamped = Math.max(0, Math.min(1, progress));
       progressRef.current = clamped;
       if (!enabled) return;
+      const targetIdx = Math.round(clamped * Math.max(0, frameCount - 1));
+      if (!loadedFlagsRef.current[targetIdx]) {
+        prioritizeActiveSeq(seqName, targetIdx);
+      }
       drawBlendedAtProgress(clamped, fastFlick);
     },
-    [drawBlendedAtProgress, enabled]
+    [drawBlendedAtProgress, enabled, frameCount, seqName]
   );
 
   const enqueueSequenceFrames = useCallback(
@@ -219,13 +244,21 @@ export function useScrollSequence({
         loadedFlagsRef.current = new Array(frameCount).fill(false);
       }
 
+      const activeIdx = Math.round(progressRef.current * Math.max(0, frameCount - 1));
       const order: number[] = [];
       const stride = Math.max(3, Math.floor(frameCount / 7));
-      for (let i = 0; i < frameCount; i += stride) order.push(i);
-      if (!order.includes(frameCount - 1)) order.push(frameCount - 1);
-      for (let i = 0; i < frameCount; i++) {
+      // Load closest active frame first, then evenly spaced keyframes, then remaining neighbors
+      order.push(activeIdx);
+      for (let i = 0; i < frameCount; i += stride) {
         if (!order.includes(i)) order.push(i);
       }
+      if (!order.includes(frameCount - 1)) order.push(frameCount - 1);
+      const rest: number[] = [];
+      for (let i = 0; i < frameCount; i++) {
+        if (!order.includes(i)) rest.push(i);
+      }
+      rest.sort((a, b) => Math.abs(a - activeIdx) - Math.abs(b - activeIdx));
+      order.push(...rest);
 
       order.forEach((frameIdx, rank) => {
         if (loadedFlagsRef.current[frameIdx] && framesRef.current[frameIdx]) return;
@@ -267,7 +300,12 @@ export function useScrollSequence({
                 framesRef.current[frameIdx] = asset;
                 loadedFlagsRef.current[frameIdx] = true;
                 const activeIdx = Math.round(progressRef.current * Math.max(0, frameCount - 1));
-                if (Math.abs(activeIdx - frameIdx) <= 3 || !lastDrawKeyRef.current) {
+                const prevDist =
+                  lastDrawnIdxRef.current >= 0
+                    ? Math.abs(lastDrawnIdxRef.current - activeIdx)
+                    : Number.POSITIVE_INFINITY;
+                const newDist = Math.abs(frameIdx - activeIdx);
+                if (newDist <= prevDist || Math.abs(activeIdx - frameIdx) <= 2 || !lastDrawKeyRef.current) {
                   lastDrawKeyRef.current = '';
                   drawBlendedAtProgress(progressRef.current);
                 }
@@ -321,13 +359,18 @@ export function useScrollSequence({
     const nearObserver = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        if (entry?.isIntersecting && !startedLoadRef.current) {
-          startedLoadRef.current = true;
-          const distPriority = Math.min(800, Math.round(Math.abs(entry.boundingClientRect.top) / 10));
-          enqueueSequenceFrames(100 + distPriority);
+        if (entry?.isIntersecting) {
+          if (!startedLoadRef.current) {
+            startedLoadRef.current = true;
+            const distPriority = Math.min(600, Math.round(Math.abs(entry.boundingClientRect.top) / 12));
+            enqueueSequenceFrames(60 + distPriority);
+          } else {
+            const targetIdx = Math.round(progressRef.current * Math.max(0, frameCount - 1));
+            prioritizeActiveSeq(seqName, targetIdx);
+          }
         }
       },
-      { rootMargin: '950px 0px' }
+      { rootMargin: '1400px 0px' }
     );
 
     const farObserver = new IntersectionObserver(
@@ -336,10 +379,12 @@ export function useScrollSequence({
         if (entry && !entry.isIntersecting && startedLoadRef.current) {
           cancelledRef.current = true;
           removeSeqJobs(seqName);
+          lastDrawnIdxRef.current = -1;
+          lastDrawKeyRef.current = '';
           evictOffscreenBitmaps();
         }
       },
-      { rootMargin: '2600px 0px' }
+      { rootMargin: '3200px 0px' }
     );
 
     nearObserver.observe(el);
