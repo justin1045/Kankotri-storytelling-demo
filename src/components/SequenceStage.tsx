@@ -14,6 +14,8 @@ interface SequenceStageProps {
   posterAlt: string;
   focalPoint?: string;
   eager?: boolean;
+  loadFrames?: boolean;
+  showEndPoster?: boolean;
   nocturnal?: boolean;
   reducedMotion: boolean;
   pinned?: boolean;
@@ -46,6 +48,8 @@ export function SequenceStage({
   posterAlt,
   focalPoint = '50% 50%',
   eager = false,
+  loadFrames = true,
+  showEndPoster = false,
   nocturnal = false,
   reducedMotion,
   pinned = true,
@@ -69,6 +73,7 @@ export function SequenceStage({
     seqName,
     frameCount,
     enabled: !reducedMotion,
+    loadFrames,
     eager,
     containerRef: stageRef,
     canvasRef,
@@ -137,7 +142,7 @@ export function SequenceStage({
     };
   }, [eager, motionFinishAt, pinRunway, pinned, reducedMotion, setProgress]);
 
-  const activePoster = reducedMotion && reducedEndPosterSrc ? reducedEndPosterSrc : posterSrc;
+  const activePoster = (reducedMotion || showEndPoster) && reducedEndPosterSrc ? reducedEndPosterSrc : posterSrc;
 
   return (
     <section
@@ -165,7 +170,7 @@ export function SequenceStage({
             className="scene-canvas"
             style={{
               zIndex: 2,
-              opacity: hasValidCanvasFrame ? 1 : 0,
+              opacity: hasValidCanvasFrame && !showEndPoster ? 1 : 0,
             }}
             aria-hidden="true"
           />

@@ -93,13 +93,13 @@ export function QuickScheduleModal({
             <span style={{ fontSize: 10, letterSpacing: '0.14em', color: '#ffcf7d', fontWeight: 700, textTransform: 'uppercase' }}>
               Shubh Muhurat · મુખ્ય મુહૂર્ત
             </span>
-            <span style={{ fontSize: 11, color: '#ffd996', fontWeight: 600, whiteSpace: 'nowrap' }}>{weddingEvent.dayLabel}</span>
+            <span style={{ fontSize: 11, color: '#ffd996', fontWeight: 600, whiteSpace: 'nowrap' }}>{new Intl.DateTimeFormat('gu-IN-u-nu-gujr', {dateStyle: 'long', timeZone: 'Asia/Kolkata'}).format(new Date(weddingEvent.dateISO + 'T12:00:00+05:30'))}</span>
           </div>
           <div className="gu-text" style={{ fontSize: 19, fontWeight: 700, marginTop: 3 }}>
             {weddingEvent.nameGu}
           </div>
           <div style={{ fontSize: 13.5, color: '#ffcf7d', fontWeight: 700 }}>
-            {weddingEvent.timeDisplay} · <span className="gu-ui">{weddingEvent.timeGu}</span>
+            {weddingEvent.timeDisplay} IST · <span className="gu-ui">{weddingEvent.timeGu}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, marginTop: 6, fontSize: 12.5, color: '#e6dcc8' }}>
             <MapPin size={14} style={{ flexShrink: 0, marginTop: 2, color: '#df8b25' }} />

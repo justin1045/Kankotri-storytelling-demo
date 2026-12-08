@@ -39,9 +39,6 @@ export function RooftopToFamilyStage({
   const namesRightRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const targetRawRef = useRef(0);
-  const displayedRef = useRef(0);
-  const activeRef = useRef(false);
 
   const { setProgress, hasValidCanvasFrame } = useScrollSequence({
     seqName: 'ch03',
@@ -76,7 +73,7 @@ export function RooftopToFamilyStage({
 
       if (rooftopLayerRef.current) {
         // Rise wooden roofline upward out of central card zone while fading gently late so card takes clean focus
-        const roofY = -easedMorph * 56;
+        const roofY = -easedMorph * 71;
         const roofOp = morphT < 0.8 ? 1 : clamp01(1 - (morphT - 0.8) / 0.2) * 0.25 + 0.75;
         rooftopLayerRef.current.style.transform = `translate3d(0, ${roofY.toFixed(2)}%, 0)`;
         rooftopLayerRef.current.style.opacity = roofOp.toFixed(3);
@@ -116,47 +113,18 @@ export function RooftopToFamilyStage({
       }
     };
 
-    const tick = () => {
-      if (!activeRef.current && Math.abs(targetRawRef.current - displayedRef.current) < 0.001) return;
-      const raw = targetRawRef.current;
-      const cur = displayedRef.current;
-      const delta = raw - cur;
-      const absDelta = Math.abs(delta);
-
-      if (absDelta < 0.001) {
-        if (cur !== raw) {
-          displayedRef.current = raw;
-          applyStageState(raw, false);
-        }
-        return;
-      }
-
-      const next = absDelta > 0.34 ? raw : cur + delta * 0.28;
-      displayedRef.current = next;
-      applyStageState(next, absDelta > 0.024);
-    };
-
-    gsap.ticker.add(tick);
-
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: el,
         start: 'top top',
-        end: '+=240%',
+        end: '+=55%',
         pin: true,
         pinSpacing: true,
         anticipatePin: 1,
         invalidateOnRefresh: true,
         scrub: true,
-        onToggle: (self) => {
-          activeRef.current = self.isActive;
-        },
-        onUpdate: (self) => {
-          targetRawRef.current = self.progress;
-        },
+        onUpdate: (self) => applyStageState(self.progress, Math.abs(self.getVelocity()) > 1400),
         onRefresh: (self) => {
-          targetRawRef.current = self.progress;
-          displayedRef.current = self.progress;
           applyStageState(self.progress, true);
         },
       });
@@ -166,7 +134,6 @@ export function RooftopToFamilyStage({
     applyStageState(0, true);
 
     return () => {
-      gsap.ticker.remove(tick);
       ctx.revert();
     };
   }, [reducedMotion, setProgress]);
@@ -223,8 +190,8 @@ export function RooftopToFamilyStage({
           left: 0,
           right: 0,
           bottom: 0,
-          minHeight: '62svh',
-          maxHeight: '76svh',
+          minHeight: '73svh',
+          maxHeight: '88svh',
           zIndex: 8,
           opacity: 0,
           transform: 'translate3d(0, 52%, 0)',
@@ -374,7 +341,7 @@ function FamilyCardContent({
 }: FamilyCardContentProps) {
   return (
     <div
-      className="cotton-grain"
+      className="cotton-grain family-letter"
       style={{
         position: 'relative',
         width: '100%',
@@ -465,10 +432,11 @@ function FamilyCardContent({
 
         {/* Symmetrical 2-column Names Settled Either Side of the Continuous Silk Thread Spine */}
         <div
+          className="family-pair"
           style={{
             position: 'relative',
             display: 'grid',
-            gridTemplateColumns: '1fr 22px 1fr',
+            gridTemplateColumns: '1fr 18px 1fr',
             alignItems: 'start',
             width: '100%',
             maxWidth: 420,
@@ -490,10 +458,10 @@ function FamilyCardContent({
             <div className="en-display" style={{ fontWeight: 700, fontSize: 16.5, color: '#182538' }}>
               {couple.bride.fullEn}
             </div>
-            <p className="gu-ui" style={{ fontSize: 11, color: '#5a4e42', margin: '3px 0 2px', overflowWrap: 'anywhere' }}>
+            <p className="gu-ui" style={{ fontSize: 15, lineHeight: 1.6, color: '#493c30', margin: '3px 0 2px', overflowWrap: 'anywhere' }}>
               {couple.bride.parentsGu}
             </p>
-            <p style={{ fontSize: 10.5, color: '#6b5b4b', margin: 0, lineHeight: 1.35, overflowWrap: 'anywhere' }}>
+            <p style={{ fontSize: 13, color: '#594735', margin: 0, lineHeight: 1.35, overflowWrap: 'anywhere' }}>
               {couple.bride.parentsEn}
             </p>
           </div>
@@ -543,10 +511,10 @@ function FamilyCardContent({
             <div className="en-display" style={{ fontWeight: 700, fontSize: 16.5, color: '#182538' }}>
               {couple.groom.fullEn}
             </div>
-            <p className="gu-ui" style={{ fontSize: 11, color: '#5a4e42', margin: '3px 0 2px', overflowWrap: 'anywhere' }}>
+            <p className="gu-ui" style={{ fontSize: 15, lineHeight: 1.6, color: '#493c30', margin: '3px 0 2px', overflowWrap: 'anywhere' }}>
               {couple.groom.parentsGu}
             </p>
-            <p style={{ fontSize: 10.5, color: '#6b5b4b', margin: 0, lineHeight: 1.35, overflowWrap: 'anywhere' }}>
+            <p style={{ fontSize: 13, color: '#594735', margin: 0, lineHeight: 1.35, overflowWrap: 'anywhere' }}>
               {couple.groom.parentsEn}
             </p>
           </div>

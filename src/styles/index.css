@@ -220,8 +220,10 @@ body {
 }
 
 .dock-item.is-active {
-  background: #b83227;
-  color: #fff9ef;
+  background: #eee3cf;
+  color: #4c3328;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .dock-aplus-btn {
@@ -497,3 +499,24 @@ a:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* The seal is the primary action. The guest can also open from the text below. */
+.cover-text-action {min-height:44px;color:#573a2b;background:#f7f2e7e8;border:1px solid #bfab87;box-shadow:none}
+.wax-seal-btn:active {scale:.94}
+.portrait-play {position:absolute;bottom:14px;left:0;right:0;text-align:center}
+.portrait-play button,.dock-item,.dock-aplus-btn {min-height:44px}
+.family-letter {min-height:inherit}
+.a-plus-mode .family-pair {grid-template-columns:1fr!important;gap:12px}
+.a-plus-mode .family-pair>div {text-align:center!important;padding:0!important}
+.a-plus-mode .family-pair>div:nth-child(2){display:none}
+.a-plus-mode .family-letter p.gu-ui {font-size:18px!important;line-height:1.6}
+.welcome-leaf,.ceremony-leaf {margin:0;background:#f7f2e7;color:#182538}
+.welcome-leaf img,.ceremony-leaf img {display:block;width:100%;height:clamp(180px,33svh,300px);object-fit:cover}
+.welcome-leaf img {object-position:center 62%}
+.welcome-leaf>div,.ceremony-caption {padding:20px 22px 26px;border-bottom:1px solid #cfbc99}
+.ceremony-caption h2,.welcome-leaf h2 {font-family:'Noto Serif Gujarati',serif;font-size:calc(23px * var(--text-scale,1));line-height:1.55;margin:4px 0;color:#742f2c}
+.ceremony-caption p,.welcome-leaf p {margin:4px 0;color:#544537;font-size:calc(15px * var(--text-scale,1));line-height:1.65}
+.ceremony-leaf img.ceremony-lining {height:14px;object-fit:cover}
+.ceremony-caption time {font-variant-numeric:tabular-nums;color:#182538}
+.ceremony-caption a {color:inherit;text-underline-offset:3px}
+@media(max-width:370px){.ceremony-caption,.welcome-leaf>div {padding-inline:16px}}

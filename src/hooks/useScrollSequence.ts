@@ -8,6 +8,7 @@ interface UseScrollSequenceOptions {
   frameCount: number;
   enabled: boolean;
   eager?: boolean;
+  loadFrames?: boolean;
   containerRef: React.RefObject<HTMLElement | null>;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   initialProgress?: number;
@@ -92,6 +93,7 @@ export function useScrollSequence({
   frameCount,
   enabled,
   eager = false,
+  loadFrames = true,
   containerRef,
   canvasRef,
   initialProgress = 0,
@@ -335,7 +337,7 @@ export function useScrollSequence({
   }, [frameCount]);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !loadFrames) return;
 
     if (eager) {
       startedLoadRef.current = true;
@@ -370,7 +372,7 @@ export function useScrollSequence({
           }
         }
       },
-      { rootMargin: '1400px 0px' }
+      { rootMargin: '340px 0px' }
     );
 
     const farObserver = new IntersectionObserver(
@@ -399,7 +401,7 @@ export function useScrollSequence({
         if (typeof ImageBitmap !== 'undefined' && asset instanceof ImageBitmap) asset.close();
       }
     };
-  }, [containerRef, eager, enabled, enqueueSequenceFrames, evictOffscreenBitmaps, seqName]);
+  }, [containerRef, eager, enabled, loadFrames, enqueueSequenceFrames, evictOffscreenBitmaps, seqName]);
 
   return { setProgress, hasValidCanvasFrame };
 }

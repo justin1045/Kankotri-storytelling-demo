@@ -3,9 +3,13 @@ import { Calendar, Check, Clock, Copy, ExternalLink, MapPin } from 'lucide-react
 import { CeremonyEvent, WeddingConfig, assetUrl, weddingData } from '../data/weddingData';
 
 function downloadIcsForEvent(event: CeremonyEvent, config: WeddingConfig) {
-  const [y, m, d] = event.dateISO.split('-');
-  const startStamp = `${y}${m}${d}T${event.startTime24}`;
-  const endStamp = `${y}${m}${d}T${event.endTime24}`;
+  const utcStamp = (time: string) => {
+    const localTime = time.slice(0, 2) + ':' + time.slice(2, 4) + ':' + time.slice(4, 6);
+    return new Date(event.dateISO + 'T' + localTime + '+05:30').toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  };
+  const escapeText = (value: string) => value.replaceAll('\\', '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
+  const startStamp = utcStamp(event.startTime24);
+  const endStamp = utcStamp(event.endTime24);
   const desc = event.muhuratNote
     ? `${event.shortNote} (${event.timeDisplay} — ${event.muhuratNote})`
     : `${event.shortNote} (${event.timeDisplay})`;
@@ -15,12 +19,12 @@ function downloadIcsForEvent(event: CeremonyEvent, config: WeddingConfig) {
     'PRODID:-//EkJDori//LivingKankotri//EN',
     'BEGIN:VEVENT',
     `UID:${event.id}-${event.dateISO}@ekjdori`,
-    `DTSTAMP:${startStamp}Z`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`,
     `DTSTART:${startStamp}`,
     `DTEND:${endStamp}`,
     `SUMMARY:${event.nameEn} (${event.nameGu}) — ${config.couple.namesEn}`,
-    `LOCATION:${event.venueName}, ${event.venueArea}`,
-    `DESCRIPTION:${desc}`,
+    `LOCATION:${escapeText(event.venueName + ', ' + event.venueArea)}`,
+    `DESCRIPTION:${escapeText(desc)}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n');
@@ -83,7 +87,7 @@ export function ScheduleSection({ config = weddingData }: ScheduleSectionProps) 
 
   const filtered = config.events.filter((ev) => dayFilter === 'all' || ev.dateISO === dayFilter);
   const weddingEvent = config.events.find((e) => e.id === 'hastmelap') ?? config.events[0];
-  const venueGroups = groupEventsByVenue(config.events);
+  const venueGroups = groupEventsByVenue([weddingEvent, ...config.events.filter(event => event.id !== weddingEvent.id)]);
 
   const handleCopyText = async (id: string, text: string) => {
     try {
@@ -164,7 +168,7 @@ export function ScheduleSection({ config = weddingData }: ScheduleSectionProps) 
           {weddingEvent.nameGu}
         </div>
         <div className="readable-copy" style={{ color: '#e6dcc8', marginTop: 2 }}>
-          <strong style={{ color: '#ffcf7d' }}>{weddingEvent.timeDisplay}</strong> ·{' '}
+          <strong style={{ color: '#ffcf7d' }}>{weddingEvent.timeDisplay} IST</strong> ·{' '}
           <span className="gu-ui">{weddingEvent.timeGu}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, marginTop: 8, fontSize: 13, color: '#dfd6c4' }}>
@@ -352,7 +356,7 @@ export function ScheduleSection({ config = weddingData }: ScheduleSectionProps) 
                     color: '#6b532f',
                   }}
                 >
-                  Demo venue · Maps pin pending
+                  નમૂનાનું સ્થળ · Demo venue
                 </span>
               )}
 
@@ -361,7 +365,7 @@ export function ScheduleSection({ config = weddingData }: ScheduleSectionProps) 
                 onClick={() =>
                   handleCopyText(
                     ev.id,
-                    `${ev.nameEn} (${ev.nameGu}) — ${ev.dayLabel}, ${ev.timeDisplay} | ${ev.venueName}, ${ev.venueArea}`
+                    `${ev.nameEn} (${ev.nameGu}) — ${ev.dateISO}, ${ev.timeDisplay} IST | ${ev.venueName}, ${ev.venueArea}`
                   )
                 }
                 className="kankotri-btn kankotri-btn-brass"
@@ -486,7 +490,7 @@ export function ScheduleSection({ config = weddingData }: ScheduleSectionProps) 
                         color: '#6b532f',
                       }}
                     >
-                      {v.isDemoVenue ? 'Demo venue · Live Map pin confirmed before publish' : 'Map pin pending'}
+                      {v.isDemoVenue ? 'નમૂનાનું સ્થળ · Demo venue' : 'Map pin pending'}
                     </span>
                   )}
 

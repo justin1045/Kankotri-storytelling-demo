@@ -7,9 +7,7 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
-  MapPin,
   Share2,
-  Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -19,7 +17,7 @@ import { SoundSceneKey, useAmbientAudio } from './hooks/useAmbientAudio';
 import { SequenceStage } from './components/SequenceStage';
 import { RooftopToFamilyStage, TwistedSilkCord } from './components/RooftopToFamilyStage';
 import { CoupleStoryChapter } from './components/CoupleStoryChapter';
-import { PatolaWipeSection } from './components/PatolaWipeSection';
+import { CeremonyLeaves } from './components/CeremonyLeaves';
 import { ScheduleSection } from './components/ScheduleSection';
 import { QuickScheduleModal } from './components/QuickScheduleModal';
 
@@ -68,19 +66,12 @@ function GuestInvitationView() {
   const ch01TopTitleRef = useRef<HTMLDivElement | null>(null);
   const ch01InnerCardRef = useRef<HTMLDivElement | null>(null);
   const ch01WaxSealRef = useRef<HTMLButtonElement | null>(null);
-  const ch06PlateRef = useRef<HTMLDivElement | null>(null);
-  const ch07PlateRef = useRef<HTMLDivElement | null>(null);
-  const ch09KnotRef = useRef<HTMLDivElement | null>(null);
-  const ch09MandapRef = useRef<HTMLDivElement | null>(null);
-  const ch09BottomRef = useRef<HTMLDivElement | null>(null);
 
   const envelopeOpenedRef = useRef(false);
-  const courtyardNightRef = useRef(false);
 
   const [envelopeOpened, setEnvelopeOpened] = useState(false);
-  const [courtyardNight, setCourtyardNight] = useState(false);
   const [isNocturnal, setIsNocturnal] = useState(false);
-  const [mountThreeLayer, setMountThreeLayer] = useState(false);
+  const [coverTouched, setCoverTouched] = useState(false);
   const [quickModalOpen, setQuickModalOpen] = useState(false);
   const [filmPlaying, setFilmPlaying] = useState(false);
   const [dockOverCompactContent, setDockOverCompactContent] = useState(true);
@@ -104,8 +95,13 @@ function GuestInvitationView() {
 
   useEffect(() => {
     if (reducedMotion) return;
-    const tId = window.setTimeout(() => setMountThreeLayer(true), 600);
-    return () => window.clearTimeout(tId);
+    const awaken = () => {
+      if (window.scrollY >= window.innerHeight * 1.6) return;
+      setCoverTouched(true);
+      window.removeEventListener('scroll', awaken);
+    };
+    window.addEventListener('scroll', awaken, { passive: true });
+    return () => window.removeEventListener('scroll', awaken);
   }, [reducedMotion]);
 
   // Refresh ScrollTrigger ONLY on horizontal shell width changes (eliminates 360<->390 right pin gap while avoiding URL bar resize jumps)
@@ -172,7 +168,7 @@ function GuestInvitationView() {
     const ctx = gsap.context(() => {
       const bindRange = (
         id: string,
-        night: boolean | 'courtyard',
+        night: boolean,
         audio: SoundSceneKey,
         dockSection: DockSection,
         yieldDock = false
@@ -180,8 +176,7 @@ function GuestInvitationView() {
         const el = document.getElementById(id);
         if (!el) return;
         const apply = () => {
-          const nextNight = night === 'courtyard' ? courtyardNightRef.current : night;
-          setIsNocturnal(nextNight);
+          setIsNocturnal(night);
           setAudioScene(audio);
           setActiveDockTab(dockSection);
           setDockOverCompactContent(yieldDock);
@@ -200,7 +195,7 @@ function GuestInvitationView() {
       bindRange('kites-scene', false, 'morning', 'story', false);
       bindRange('story', false, 'morning', 'story', false);
       bindRange('family-scene', false, 'morning', 'story', false);
-      bindRange('courtyard-scene', 'courtyard', 'morning', 'story', false);
+      bindRange('courtyard-scene', false, 'morning', 'story', false);
       bindRange('jaan-scene', true, 'jaan', 'story', false);
       bindRange('mandap-scene', true, 'mandap', 'story', true);
       bindRange('schedule', false, 'mandap', 'schedule', false);
@@ -245,32 +240,6 @@ function GuestInvitationView() {
     }
   }, []);
 
-  const handleCourtyardScrub = useCallback((d: number) => {
-    const ch06Op = d <= 0.42 ? 1 : clamp01(1 - (d - 0.42) / 0.10);
-    const ch07Op = d < 0.56 ? 0 : clamp01((d - 0.56) / 0.10);
-
-    if (ch06PlateRef.current) ch06PlateRef.current.style.opacity = ch06Op.toFixed(3);
-    if (ch07PlateRef.current) ch07PlateRef.current.style.opacity = ch07Op.toFixed(3);
-
-    const nightNow = d >= 0.54;
-    if (nightNow !== courtyardNightRef.current) {
-      courtyardNightRef.current = nightNow;
-      setCourtyardNight(nightNow);
-      setIsNocturnal(nightNow);
-      setAudioScene(nightNow ? 'jaan' : 'morning');
-    }
-  }, []);
-
-  const handleMandapScrub = useCallback((d: number) => {
-    const knotOp = d <= 0.28 ? 1 : clamp01(1 - (d - 0.28) / 0.08);
-    const mandapOp = d < 0.41 ? 0 : clamp01((d - 0.41) / 0.11);
-    const bottomOp = 0.72 + mandapOp * 0.28;
-
-    if (ch09KnotRef.current) ch09KnotRef.current.style.opacity = knotOp.toFixed(3);
-    if (ch09MandapRef.current) ch09MandapRef.current.style.opacity = mandapOp.toFixed(3);
-    if (ch09BottomRef.current) ch09BottomRef.current.style.opacity = bottomOp.toFixed(3);
-  }, []);
-
   const scrollToTarget = useCallback(
     (targetId: string) => {
       setQuickModalOpen(false);
@@ -288,7 +257,8 @@ function GuestInvitationView() {
       scrollToTarget('ganesh-scene');
       return;
     }
-    const unfoldTargetY = Math.round(window.innerHeight * 1.12);
+    setCoverTouched(true);
+    const unfoldTargetY = Math.round((document.getElementById('top')?.offsetHeight ?? window.innerHeight) * 0.48);
     window.scrollTo({ top: unfoldTargetY, behavior: 'smooth' });
   }, [reducedMotion, scrollToTarget]);
 
@@ -313,7 +283,6 @@ function GuestInvitationView() {
   };
 
   const showOpenedEnvelope = reducedMotion || envelopeOpened;
-  const showNightCourtyard = reducedMotion || courtyardNight;
 
   return (
     <>
@@ -383,13 +352,15 @@ function GuestInvitationView() {
           posterAlt="Handcrafted ivory cotton-rag Gujarati wedding kankotri sealed with crimson wax and braided thread"
           eager
           pinned
-          pinRunway="+=140%"
+          loadFrames={coverTouched}
+          showEndPoster={envelopeOpened}
+          pinRunway="+=60%"
           motionFinishAt={0.72}
           reducedMotion={reducedMotion}
           onScrub={handleCh01Scrub}
         >
           {/* Three.js Cover Tactile Sunbeam & Wax Rim Light (with SVG fallback) */}
-          {mountThreeLayer && (
+          {coverTouched && !reducedMotion && window.matchMedia('(pointer: fine)').matches && (
             <Suspense fallback={null}>
               <CoverTactileCanvas coverProgressRef={coverProgressRef} reducedMotion={reducedMotion} />
             </Suspense>
@@ -511,10 +482,9 @@ function GuestInvitationView() {
                 <button
                   type="button"
                   onClick={handleOpenEnvelope}
-                  className="kankotri-btn kankotri-btn-crimson"
+                  className="kankotri-btn cover-text-action"
                   style={{ padding: '10px 18px', fontSize: 13 }}
                 >
-                  <Sparkles size={13} />
                   <span>કંકોત્રી ખોલો · Open Invite</span>
                 </button>
               ) : (
@@ -529,22 +499,14 @@ function GuestInvitationView() {
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={() => setQuickModalOpen(true)}
-                className="kankotri-btn kankotri-btn-brass"
-                style={{ padding: '10px 16px', fontSize: 13 }}
-              >
-                <CalendarDays size={13} color="#b83227" />
-                <span>કાર્યક્રમ જુઓ</span>
-              </button>
+
             </div>
 
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, color: '#5a4e42', fontWeight: 600 }}>
               {showOpenedEnvelope ? (
                 <span className="gu-ui">વાર્તા વાંચો · Continue gently downward</span>
               ) : (
-                <span>Tap the seal or scroll to untie the thread</span>
+                <span>મહોરને સ્પર્શી દોરી છોડો</span>
               )}
               <ChevronDown size={13} />
             </div>
@@ -556,7 +518,7 @@ function GuestInvitationView() {
           id="ganesh-scene"
           className="pinned-stage"
           aria-label="Shree Ganeshay Namah Invocation"
-          style={{ backgroundColor: '#efe9db', height: reducedMotion ? 'auto' : '94svh' }}
+          style={{ backgroundColor: '#efe9db', height: '76svh', minHeight: 450 }}
         >
           <div className="stage-frame-box">
             <img
@@ -589,176 +551,12 @@ function GuestInvitationView() {
         </section>
 
         {/* CHAPTER 03 -> CHAPTER 04 SIGNATURE TRANSITION PROTOTYPE */}
-        <RooftopToFamilyStage frameCount={30} guestGreeting={guestParam} reducedMotion={reducedMotion} />
+        <RooftopToFamilyStage frameCount={30} guestGreeting={guestParam} reducedMotion={reducedMotion || aPlusMode} />
 
         {/* CHAPTER 04 Portraits, Tucked ટહુકો Card & Couple Living Reel */}
         <CoupleStoryChapter reducedMotion={reducedMotion} onFilmPlayingChange={setFilmPlaying} />
 
-        {/* CHAPTER 05: Haveli Welcome Portal */}
-        <SequenceStage
-          id="family-scene"
-          seqName="ch05"
-          frameCount={28}
-          posterSrc={assetUrl('/assets/posters/ch05_poster.webp')}
-          reducedEndPosterSrc={assetUrl('/assets/posters/ch05_end_poster.webp')}
-          posterAlt="Carved dark teakwood Gujarati haveli doors adorned with fresh marigold and Asopalav toran swinging open"
-          pinned
-          pinRunway="+=130%"
-          motionFinishAt={0.82}
-          reducedMotion={reducedMotion}
-        >
-          <div className="chapter-top-overlay scrim-top-light">
-            <div style={{ fontSize: 10.5, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#b83227', fontWeight: 700 }}>
-              {weddingData.familyInvite.blessingLineGu}
-            </div>
-            <h2 className="gu-text" style={{ margin: '3px 0 0', fontSize: 25, color: '#182538', fontWeight: 700 }}>
-              {weddingData.familyInvite.headingGu}
-            </h2>
-            <p className="gu-ui" style={{ margin: '4px auto 0', maxWidth: 330, fontSize: 12.5, color: '#3b3229' }}>
-              {weddingData.familyInvite.bodyMixed}
-            </p>
-          </div>
-        </SequenceStage>
-
-        {/* CHAPTER 06 -> 07: Sunlit Mehendi Courtyard -> Twilight Sangeet Diyas */}
-        <SequenceStage
-          id="courtyard-scene"
-          seqName="ch07"
-          frameCount={30}
-          posterSrc={assetUrl('/assets/posters/ch06_poster.webp')}
-          reducedEndPosterSrc={assetUrl('/assets/posters/ch07_poster.webp')}
-          posterAlt="Traditional Gujarati haveli courtyard transitioning from afternoon Mehendi sunlight to twilight Sangeet diyas"
-          nocturnal={showNightCourtyard}
-          pinned
-          pinRunway="+=155%"
-          motionFinishAt={0.82}
-          reducedMotion={reducedMotion}
-          onScrub={handleCourtyardScrub}
-        >
-          <div ref={ch06PlateRef} className="chapter-top-overlay scrim-top-light" style={{ opacity: reducedMotion ? 0 : 1 }}>
-            <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#1a4a46', fontWeight: 700 }}>
-              Chapter VI · Saturday Morning
-            </div>
-            <h2 className="gu-text" style={{ margin: '2px 0 0', fontSize: 25, color: '#182538', fontWeight: 700 }}>
-              {weddingData.events[0].nameGu}
-            </h2>
-            <div style={{ fontSize: 13.5, fontWeight: 600, color: '#7d5b28' }}>
-              {weddingData.events[0].dayLabel} · {weddingData.events[0].timeDisplay}
-            </div>
-          </div>
-
-          <div ref={ch07PlateRef} className="chapter-top-overlay scrim-top-indigo" style={{ opacity: reducedMotion ? 1 : 0 }}>
-            <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
-              Chapter VII · Saturday Evening
-            </div>
-            <h2 className="gu-text" style={{ margin: '2px 0 0', fontSize: 25, color: '#ffffff', fontWeight: 700 }}>
-              {weddingData.events[1].nameGu}
-            </h2>
-            <div style={{ fontSize: 13.5, fontWeight: 600, color: '#f2d9a0' }}>
-              {weddingData.events[1].dayLabel} · {weddingData.events[1].timeDisplay}
-            </div>
-          </div>
-        </SequenceStage>
-
-        <PatolaWipeSection reducedMotion={reducedMotion} />
-
-        {/* CHAPTER 08: Jaan Aagman Pol Street Procession */}
-        <SequenceStage
-          id="jaan-scene"
-          seqName="ch08"
-          frameCount={30}
-          posterSrc={assetUrl('/assets/posters/ch08_poster.webp')}
-          reducedEndPosterSrc={assetUrl('/assets/posters/ch08_end_poster.webp')}
-          posterAlt="Lantern-lit Gujarati heritage pol street with jaan procession advancing toward the marigold haveli archway"
-          nocturnal
-          pinned
-          pinRunway="+=135%"
-          motionFinishAt={0.82}
-          reducedMotion={reducedMotion}
-        >
-          <div className="chapter-top-overlay scrim-top-indigo">
-            <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
-              Chapter VIII · Sunday Evening
-            </div>
-            <h2 className="gu-text" style={{ margin: '3px 0 0', fontSize: 26, color: '#ffffff', fontWeight: 700 }}>
-              {weddingData.events[2].nameGu}
-            </h2>
-            <div style={{ fontSize: 13.5, fontWeight: 600, color: '#f2d9a0' }}>
-              {weddingData.events[2].dayLabel} · {weddingData.events[2].timeDisplay}
-            </div>
-          </div>
-        </SequenceStage>
-
-        {/* CHAPTER 09: Hastmelap Knot -> Mandap Muhurat Climax */}
-        <SequenceStage
-          id="mandap-scene"
-          seqName="ch09"
-          frameCount={28}
-          posterSrc={assetUrl('/assets/posters/ch09_poster.webp')}
-          reducedEndPosterSrc={assetUrl('/assets/posters/ch09_end_poster.webp')}
-          posterAlt="Braided kanku-ivory sacred Hastmelap knot resolving into the illuminated carved teak wedding Mandap"
-          nocturnal
-          pinned
-          pinRunway="+=150%"
-          motionFinishAt={0.78}
-          reducedMotion={reducedMotion}
-          onScrub={handleMandapScrub}
-        >
-          <div ref={ch09KnotRef} className="chapter-top-overlay scrim-top-indigo" style={{ opacity: reducedMotion ? 0 : 1 }}>
-            <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
-              Chapter IX · ગાંઠ જોડવી
-            </div>
-            <h2 className="gu-text" style={{ margin: '3px 0 0', fontSize: 25, color: '#ffffff', fontWeight: 700 }}>
-              છેડાછેડી અને સપ્તપદી
-            </h2>
-            <div className="en-display" style={{ fontSize: 16, fontStyle: 'italic', color: '#f2d9a0' }}>
-              Two lives knotted in sacred firelight
-            </div>
-          </div>
-
-          <div ref={ch09MandapRef} className="chapter-top-overlay scrim-top-indigo" style={{ opacity: reducedMotion ? 1 : 0 }}>
-            <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ffcf7d', fontWeight: 700 }}>
-              Shubh Muhurat · શુભ મુહૂર્ત
-            </div>
-            <h2 className="gu-text" style={{ margin: '2px 0 0', fontSize: 26, color: '#ffffff', fontWeight: 700 }}>
-              {weddingData.events[3].nameGu}
-            </h2>
-            <div style={{ fontSize: 14.5, fontWeight: 700, color: '#ffcf7d', marginTop: 2 }}>
-              {weddingData.events[3].dayLabel} · {weddingData.events[3].timeDisplay}
-            </div>
-          </div>
-
-          <div
-            ref={ch09BottomRef}
-            className="scrim-bottom-indigo"
-            style={{
-              position: 'absolute',
-              bottom: 0,
-              left: 0,
-              right: 0,
-              zIndex: 8,
-              padding: '38px 18px max(24px, env(safe-area-inset-bottom))',
-              textAlign: 'center',
-              opacity: reducedMotion ? 1 : 0.72,
-            }}
-          >
-            <div style={{ fontSize: 12.5, color: '#efe9db', marginBottom: 10 }}>
-              <MapPin size={13} style={{ display: 'inline', verticalAlign: 'text-bottom', color: '#df8b25', marginRight: 4 }} />
-              {weddingData.events[3].venueName} · {weddingData.events[3].venueArea}
-            </div>
-            <button
-              type="button"
-              onClick={() => scrollToTarget('schedule')}
-              className="kankotri-btn kankotri-btn-crimson"
-              style={{ padding: '10px 20px' }}
-            >
-              <CalendarDays size={14} />
-              <span>Full Schedule &amp; Venues · કાર્યક્રમ</span>
-            </button>
-          </div>
-        </SequenceStage>
-
-        <div className="patola-ribbon" aria-hidden="true" />
+        <CeremonyLeaves />
         <ScheduleSection />
 
         <footer id="blessings" className="cotton-grain" style={{ paddingTop: 6, paddingBottom: 98, textAlign: 'center' }}>

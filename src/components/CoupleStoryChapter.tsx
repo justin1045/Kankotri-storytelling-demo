@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Pause, Play, Sparkles } from 'lucide-react';
 import { assetUrl, weddingData } from '../data/weddingData';
 import { TwistedSilkCord } from './RooftopToFamilyStage';
@@ -45,10 +45,26 @@ export function CoupleStoryChapter({
   const [filmMounted, setFilmMounted] = useState(false);
   const [filmPlaying, setFilmPlaying] = useState(false);
 
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const portraitRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!filmMounted || !video) return;
+    const pauseHidden = () => { if (document.hidden) video.pause(); };
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) video.pause();
+    });
+    observer.observe(video);
+    document.addEventListener('visibilitychange', pauseHidden);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', pauseHidden);
+    };
+  }, [filmMounted]);
+
   const handleStartFilm = () => {
+    portraitRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
     setFilmMounted(true);
-    setFilmPlaying(true);
-    onFilmPlayingChange?.(true);
   };
 
   const handleCloseFilm = () => {
@@ -115,7 +131,7 @@ export function CoupleStoryChapter({
                   boxShadow: '0 16px 34px rgba(24, 37, 56, 0.11)',
                 }}
               >
-                <div
+                <div ref={idx === 1 ? portraitRef : undefined}
                   style={{
                     position: 'relative',
                     width: '100%',
@@ -127,7 +143,7 @@ export function CoupleStoryChapter({
                 >
                   {idx === 1 && filmMounted ? (
                     <>
-                      <video
+                      <video ref={videoRef}
                         src={storyFilm.videoSrc}
                         poster={storyFilm.posterSrc}
                         controls
@@ -177,6 +193,20 @@ export function CoupleStoryChapter({
                       }}
                     />
                   )}
+                  {idx === 1 && !filmMounted && (
+                    <div className="portrait-play">
+                      <button
+                        type="button"
+                        onClick={handleStartFilm}
+                        className="kankotri-btn kankotri-btn-crimson"
+                        style={{ padding: '9px 18px', fontSize: 12.5 }}
+                        aria-label={`Play ${storyFilm.titleEn} video reel`}
+                      >
+                        <Play size={13} fill="currentColor" />
+                        <span>ફિલ્મ જુઓ · {storyFilm.durationLabel}</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div style={{ paddingTop: 12, paddingInline: 6, textAlign: 'center' }}>
@@ -199,21 +229,7 @@ export function CoupleStoryChapter({
                     {moment.caption}
                   </p>
 
-                  {/* Unobstructed Play control directly beneath Page II portrait (zero overlay over faces!) */}
-                  {idx === 1 && !filmMounted && (
-                    <div style={{ marginTop: 12 }}>
-                      <button
-                        type="button"
-                        onClick={handleStartFilm}
-                        className="kankotri-btn kankotri-btn-crimson"
-                        style={{ padding: '9px 18px', fontSize: 12.5 }}
-                        aria-label={`Play ${storyFilm.titleEn} video reel`}
-                      >
-                        <Play size={13} fill="currentColor" />
-                        <span>Play Living Moment · {storyFilm.durationLabel}</span>
-                      </button>
-                    </div>
-                  )}
+
                 </div>
               </div>
             </article>

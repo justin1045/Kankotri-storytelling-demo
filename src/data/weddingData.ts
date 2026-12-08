@@ -171,7 +171,7 @@ export const weddingData: WeddingConfig = {
   tahuko: {
     labelGu: 'ટહુકો · અંગત સંદેશ',
     labelEn: 'Tahuko · A Personal Whisper',
-    quoteGu: 'લાગણીના તાણે અને સ્નેહના વાણે વણાયેલો આ રૂડો પ્રસંગ આપની ઉપસ્થિતિથી જ દીપી ઊઠશે.',
+    quoteGu: 'બે અગાશીની એક દોરી, બે આંગણાનો એક અવસર; આપ પધારશો સહપરિવાર, તો દીપી ઊઠશે અમારું ઘર.',
     quoteEn: '“Leave your rush at the gate — come share a cup of terrace chai, garba under lanterns, and bless our new beginning.”',
     coupleSignGu: '— મીરા અને આરવ (સુરત)',
   },
@@ -200,7 +200,7 @@ export const weddingData: WeddingConfig = {
       yearTag: 'Page II · ઉત્તરાયણ અને ચા',
       titleGu: 'અગાસી પર સાંજની ચા',
       titleEn: 'Kulhad Chai Above Old Surat Roofs',
-      caption: 'Golden-hour talks over earthen cups while kites lingered across the skyline.',
+      caption: '“પતંગ કોનો કપાયો એ તો યાદ નથી, પણ અગાશીની એ પહેલી ચા હજી યાદ છે.” — મીરા',
     },
     {
       id: 'moment-courtyard',

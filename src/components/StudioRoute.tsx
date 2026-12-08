@@ -7,6 +7,7 @@ const LONG_GU_SAMPLE = 'શ્રીમતી કમળાબેન અને �
 const LONG_EN_SAMPLE = 'Dr. Rajeshwari Ben & Arvindbhai C. Jhaveri Family';
 
 export function StudioRoute() {
+  const demoMuhurat = weddingData.events.find(event => event.id === 'hastmelap');
   const [preset, setPreset] = useState<'evening_demo' | 'morning_draft'>('evening_demo');
   const [guestInput, setGuestInput] = useState(LONG_GU_SAMPLE);
   const [copiedUrl, setCopiedUrl] = useState(false);
@@ -219,7 +220,7 @@ export function StudioRoute() {
           }}
         >
           <div style={{ fontSize: 13.5, fontWeight: 700, color: '#182538', marginBottom: 8 }}>
-            Muhurat &amp; Venue Comparison Simulator (8:14 PM Demo vs 11:00 AM Earlier Draft)
+            Muhurat &amp; Venue Comparison · Demo and earlier draft
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
             <button
@@ -227,7 +228,7 @@ export function StudioRoute() {
               onClick={() => setPreset('evening_demo')}
               className={`kankotri-btn ${preset === 'evening_demo' ? 'kankotri-btn-crimson' : 'kankotri-btn-brass'}`}
             >
-              Active Record · 8:14 PM (Haveli Mukhya Mandap)
+              Active Record · {demoMuhurat?.timeDisplay} ({demoMuhurat?.venueName})
             </button>
             <button
               type="button"
