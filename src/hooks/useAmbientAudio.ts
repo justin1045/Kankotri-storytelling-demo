@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { assetUrl } from '../data/weddingData';
 
 export type SoundSceneKey = 'kankotri' | 'morning' | 'jaan' | 'mandap';
 
 const SCENE_TRACKS: Record<SoundSceneKey, string> = {
-  kankotri: '/assets/audio/amb_kankotri.mp3',
-  morning: '/assets/audio/amb_morning.mp3',
-  jaan: '/assets/audio/amb_jaan.mp3',
-  mandap: '/assets/audio/amb_mandap.mp3',
+  kankotri: assetUrl('/assets/audio/amb_kankotri.mp3'),
+  morning: assetUrl('/assets/audio/amb_morning.mp3'),
+  jaan: assetUrl('/assets/audio/amb_jaan.mp3'),
+  mandap: assetUrl('/assets/audio/amb_mandap.mp3'),
 };
 
 /**

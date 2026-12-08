@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useScrollSequence } from '../hooks/useScrollSequence';
-import { weddingData } from '../data/weddingData';
+import { assetUrl, weddingData } from '../data/weddingData';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -183,7 +183,7 @@ export function RooftopToFamilyStage({
       >
         <div style={{ position: 'relative', width: '100%', aspectRatio: '9 / 14', overflow: 'hidden' }}>
           <img
-            src="/assets/posters/ch03_end_poster.webp"
+            src={assetUrl('/assets/posters/ch03_end_poster.webp')}
             alt="Saffron and teal kites braided into one vertical red thread above Surat wooden rooftops"
             style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 25%', display: 'block' }}
           />
@@ -253,7 +253,7 @@ export function RooftopToFamilyStage({
       >
         <div className="stage-frame-box">
           <img
-            src="/assets/posters/ch03_poster.webp"
+            src={assetUrl('/assets/posters/ch03_poster.webp')}
             alt="Saffron and forest-teal kites flying over carved historic Surat wooden rooftops"
             className="scene-poster"
             style={{ zIndex: 1 }}

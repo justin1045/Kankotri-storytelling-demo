@@ -133,7 +133,7 @@ body {
 .patola-ribbon {
   height: 10px;
   width: 100%;
-  background-image: url('/assets/static/ch07_patola_wipe.webp');
+  background-image: url('/assets/static/ch07_patola_wipe.webp?v=20261208r2');
   background-size: 220px auto;
   background-position: center;
   border-top: 0.5px solid rgba(181, 138, 74, 0.65);

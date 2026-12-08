@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { assetUrl } from '../data/weddingData';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -82,7 +83,7 @@ export function PatolaWipeSection({ reducedMotion }: PatolaWipeSectionProps) {
       {/* Full-bleed woven Patan Patola tapestry */}
       <img
         ref={clothImgRef}
-        src="/assets/static/ch07_patola_wipe.webp"
+        src={assetUrl('/assets/static/ch07_patola_wipe.webp')}
         alt="Woven Patan Patola double-ikat silk border"
         loading="lazy"
         decoding="async"

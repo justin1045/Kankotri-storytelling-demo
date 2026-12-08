@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Pause, Play, Sparkles } from 'lucide-react';
-import { weddingData } from '../data/weddingData';
+import { assetUrl, weddingData } from '../data/weddingData';
 import { TwistedSilkCord } from './RooftopToFamilyStage';
 
 interface CoupleStoryChapterProps {
@@ -70,7 +70,7 @@ export function CoupleStoryChapter({
         position: 'relative',
         overflowX: 'clip',
         backgroundColor: '#efe9db',
-        backgroundImage: "url('/assets/static/ch04_backdrop.webp')",
+        backgroundImage: `url('${assetUrl('/assets/static/ch04_backdrop.webp')}')`,
         backgroundRepeat: 'repeat-y',
         backgroundSize: '100% auto',
         backgroundPosition: 'top center',

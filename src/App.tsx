@@ -13,7 +13,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { weddingData } from './data/weddingData';
+import { assetUrl, weddingData } from './data/weddingData';
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion';
 import { SoundSceneKey, useAmbientAudio } from './hooks/useAmbientAudio';
 import { SequenceStage } from './components/SequenceStage';
@@ -378,8 +378,8 @@ function GuestInvitationView() {
           id="top"
           seqName="ch01"
           frameCount={28}
-          posterSrc="/assets/posters/ch01_poster.webp"
-          reducedEndPosterSrc="/assets/posters/ch01_end_poster.webp"
+          posterSrc={assetUrl('/assets/posters/ch01_poster.webp')}
+          reducedEndPosterSrc={assetUrl('/assets/posters/ch01_end_poster.webp')}
           posterAlt="Handcrafted ivory cotton-rag Gujarati wedding kankotri sealed with crimson wax and braided thread"
           eager
           pinned
@@ -560,7 +560,7 @@ function GuestInvitationView() {
         >
           <div className="stage-frame-box">
             <img
-              src="/assets/static/ch02_ganesh.webp"
+              src={assetUrl('/assets/static/ch02_ganesh.webp')}
               alt="Fine antique-gold line art of Lord Ganesha seated on a lotus over handmade cotton paper"
               className="scene-poster"
               loading="lazy"
@@ -599,8 +599,8 @@ function GuestInvitationView() {
           id="family-scene"
           seqName="ch05"
           frameCount={28}
-          posterSrc="/assets/posters/ch05_poster.webp"
-          reducedEndPosterSrc="/assets/posters/ch05_end_poster.webp"
+          posterSrc={assetUrl('/assets/posters/ch05_poster.webp')}
+          reducedEndPosterSrc={assetUrl('/assets/posters/ch05_end_poster.webp')}
           posterAlt="Carved dark teakwood Gujarati haveli doors adorned with fresh marigold and Asopalav toran swinging open"
           pinned
           pinRunway="+=130%"
@@ -625,8 +625,8 @@ function GuestInvitationView() {
           id="courtyard-scene"
           seqName="ch07"
           frameCount={30}
-          posterSrc="/assets/posters/ch06_poster.webp"
-          reducedEndPosterSrc="/assets/posters/ch07_poster.webp"
+          posterSrc={assetUrl('/assets/posters/ch06_poster.webp')}
+          reducedEndPosterSrc={assetUrl('/assets/posters/ch07_poster.webp')}
           posterAlt="Traditional Gujarati haveli courtyard transitioning from afternoon Mehendi sunlight to twilight Sangeet diyas"
           nocturnal={showNightCourtyard}
           pinned
@@ -667,8 +667,8 @@ function GuestInvitationView() {
           id="jaan-scene"
           seqName="ch08"
           frameCount={30}
-          posterSrc="/assets/posters/ch08_poster.webp"
-          reducedEndPosterSrc="/assets/posters/ch08_end_poster.webp"
+          posterSrc={assetUrl('/assets/posters/ch08_poster.webp')}
+          reducedEndPosterSrc={assetUrl('/assets/posters/ch08_end_poster.webp')}
           posterAlt="Lantern-lit Gujarati heritage pol street with jaan procession advancing toward the marigold haveli archway"
           nocturnal
           pinned
@@ -694,8 +694,8 @@ function GuestInvitationView() {
           id="mandap-scene"
           seqName="ch09"
           frameCount={28}
-          posterSrc="/assets/posters/ch09_poster.webp"
-          reducedEndPosterSrc="/assets/posters/ch09_end_poster.webp"
+          posterSrc={assetUrl('/assets/posters/ch09_poster.webp')}
+          reducedEndPosterSrc={assetUrl('/assets/posters/ch09_end_poster.webp')}
           posterAlt="Braided kanku-ivory sacred Hastmelap knot resolving into the illuminated carved teak wedding Mandap"
           nocturnal
           pinned
@@ -778,7 +778,7 @@ function GuestInvitationView() {
 
           <div style={{ width: '100%', aspectRatio: '16 / 9', overflow: 'hidden', background: '#efe9db' }}>
             <img
-              src="/assets/static/ch11_closure.webp"
+              src={assetUrl('/assets/static/ch11_closure.webp')}
               alt="Braided kanku-ivory thread woven through Asopalav leaves, marigolds, and jasmine buds"
               loading="lazy"
               decoding="async"

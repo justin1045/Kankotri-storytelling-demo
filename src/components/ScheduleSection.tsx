@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Calendar, Check, Clock, Copy, ExternalLink, MapPin } from 'lucide-react';
-import { CeremonyEvent, WeddingConfig, weddingData } from '../data/weddingData';
+import { CeremonyEvent, WeddingConfig, assetUrl, weddingData } from '../data/weddingData';
 
 function downloadIcsForEvent(event: CeremonyEvent, config: WeddingConfig) {
   const [y, m, d] = event.dateISO.split('-');
@@ -295,7 +295,7 @@ export function ScheduleSection({ config = weddingData }: ScheduleSectionProps) 
                 }}
               >
                 <img
-                  src="/assets/static/ch10_bhojan.webp"
+                  src={assetUrl('/assets/static/ch10_bhojan.webp')}
                   alt="Traditional Gujarati Kansar and festive brass bhojan thali engraving"
                   loading="lazy"
                   decoding="async"

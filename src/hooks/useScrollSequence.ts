@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { assetUrl } from '../data/weddingData';
 
 type FrameAsset = ImageBitmap | HTMLImageElement;
 
@@ -19,7 +20,7 @@ interface FetchJob {
   run: () => Promise<void>;
 }
 
-const MAX_CONCURRENT_JOBS = 3;
+const MAX_CONCURRENT_JOBS = 6;
 let activeJobCount = 0;
 const pendingQueue: FetchJob[] = [];
 
@@ -240,7 +241,7 @@ export function useScrollSequence({
                 return;
               }
               const frameNum = String(frameIdx + 1).padStart(3, '0');
-              const src = `/assets/seq/${seqName}/frame_${frameNum}.webp`;
+              const src = assetUrl(`/assets/seq/${seqName}/frame_${frameNum}.webp`);
               const img = new Image();
               img.decoding = 'async';
               img.src = src;

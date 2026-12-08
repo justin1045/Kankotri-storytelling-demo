@@ -1,3 +1,9 @@
+export const ASSET_VERSION = '20261208r2';
+
+export function assetUrl(path: string): string {
+  return path.includes('?') ? `${path}&v=${ASSET_VERSION}` : `${path}?v=${ASSET_VERSION}`;
+}
+
 export interface StoryMoment {
   id: string;
   image: string;
@@ -170,8 +176,8 @@ export const weddingData: WeddingConfig = {
     coupleSignGu: '— મીરા અને આરવ (સુરત)',
   },
   storyFilm: {
-    posterSrc: '/assets/static/couple_02.webp',
-    videoSrc: '/assets/media/couple_story_film.mp4',
+    posterSrc: assetUrl('/assets/static/couple_02.webp'),
+    videoSrc: assetUrl('/assets/media/couple_story_film.mp4'),
     durationLabel: '0:03 · Living Reel',
     titleGu: 'અગાસીની સાંજ · જીવંત ક્ષણ',
     titleEn: 'Terrace Tea at Golden Hour',
@@ -180,7 +186,7 @@ export const weddingData: WeddingConfig = {
   storyMoments: [
     {
       id: 'moment-jharokha',
-      image: '/assets/static/couple_01.webp',
+      image: assetUrl('/assets/static/couple_01.webp'),
       focalPoint: '50% 24%',
       yearTag: 'Page I · સુરત ઝરૂખો',
       titleGu: 'પહેલી મુલાકાત',
@@ -189,7 +195,7 @@ export const weddingData: WeddingConfig = {
     },
     {
       id: 'moment-rooftop',
-      image: '/assets/static/couple_02.webp',
+      image: assetUrl('/assets/static/couple_02.webp'),
       focalPoint: '50% 28%',
       yearTag: 'Page II · ઉત્તરાયણ અને ચા',
       titleGu: 'અગાસી પર સાંજની ચા',
@@ -198,7 +204,7 @@ export const weddingData: WeddingConfig = {
     },
     {
       id: 'moment-courtyard',
-      image: '/assets/static/couple_03.webp',
+      image: assetUrl('/assets/static/couple_03.webp'),
       focalPoint: '50% 25%',
       yearTag: 'Page III · સપ્તપદી પહેલાં',
       titleGu: 'હવેલીના આંગણે',
