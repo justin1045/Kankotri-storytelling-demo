@@ -37,6 +37,8 @@ export function RooftopToFamilyStage({
   const anchorThreadRef = useRef<HTMLDivElement | null>(null);
   const namesLeftRef = useRef<HTMLDivElement | null>(null);
   const namesRightRef = useRef<HTMLDivElement | null>(null);
+  const kiteLeftColRef = useRef<HTMLElement | null>(null);
+  const kiteRightColRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
 
@@ -82,17 +84,15 @@ export function RooftopToFamilyStage({
       const cardT = clamp01((p - 0.46) / 0.28);
       const cardEase = 1 - Math.pow(1 - cardT, 2.4);
 
-      // Anchor thread locks visible seamlessly aligning with kite confluence (0.38 -> 0.48)
+      // Anchor thread locks visible seamlessly aligning with kite confluence using pure GPU transforms (0 layout reflow)
       if (anchorThreadRef.current) {
         const threadOp = p < 0.38 ? 0 : clamp01((p - 0.38) / 0.09);
-        const topStart = 43 - easedMorph * 26;
-        // Drift smoothly from photographic confluence 49.4% onto exact geometric spine 50% as roof lifts
-        const xPct = 49.4 + easedMorph * 0.6;
+        const topStartPct = 43 - easedMorph * 26;
+        const dxPx = easedMorph * 3.2;
         // Fade out completely before family layer reaches full rest (since FamilyCard renders crisp split spine)
         const cardHandoffOp = cardT > 0.72 ? clamp01(1 - (cardT - 0.72) / 0.22) : 1;
         anchorThreadRef.current.style.opacity = (threadOp * cardHandoffOp).toFixed(3);
-        anchorThreadRef.current.style.top = `${topStart.toFixed(1)}%`;
-        anchorThreadRef.current.style.left = `${xPct.toFixed(2)}%`;
+        anchorThreadRef.current.style.transform = `translate3d(calc(-50% + ${dxPx.toFixed(1)}px), ${topStartPct.toFixed(1)}%, 0)`;
       }
 
       // Emerging cotton Family Invitation rises from behind roofline [0.46..0.74] -> settled still [0.74..1.00]
@@ -111,19 +111,24 @@ export function RooftopToFamilyStage({
       if (namesRightRef.current) {
         namesRightRef.current.style.transform = `translate3d(${pairShift.toFixed(1)}px, 0, 0)`;
       }
+
+      // Gently dissolve marginalia notes as card rises past p=0.52 so family sheet breathes cleanly
+      const colOp = p < 0.5 ? 1 : clamp01(1 - (p - 0.5) / 0.18);
+      if (kiteLeftColRef.current) kiteLeftColRef.current.style.opacity = colOp.toFixed(3);
+      if (kiteRightColRef.current) kiteRightColRef.current.style.opacity = colOp.toFixed(3);
     };
 
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: el,
         start: 'top top',
-        end: '+=55%',
+        end: '+=165%',
         pin: true,
         pinSpacing: true,
         anticipatePin: 1,
         invalidateOnRefresh: true,
         scrub: true,
-        onUpdate: (self) => applyStageState(self.progress, Math.abs(self.getVelocity()) > 1400),
+        onUpdate: (self) => applyStageState(self.progress, Math.abs(self.getVelocity()) > 1600),
         onRefresh: (self) => {
           applyStageState(self.progress, true);
         },
@@ -178,104 +183,137 @@ export function RooftopToFamilyStage({
     <section
       id="kites-scene"
       ref={stageRef}
-      className="pinned-stage"
+      className="pinned-stage cotton-grain"
       aria-label="Two kites over Surat uniting into Meera and Aarav's family invitation"
       style={{ backgroundColor: '#efe9db' }}
     >
-      {/* LAYER 1 (Underneath rising roof): Emerging Cotton-Rag Family Card centered along x=50% */}
-      <div
-        ref={familyLayerRef}
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          minHeight: '73svh',
-          maxHeight: '88svh',
-          zIndex: 8,
-          opacity: 0,
-          transform: 'translate3d(0, 52%, 0)',
-          willChange: 'transform, opacity',
-        }}
-      >
-        <FamilyCardContent
-          couple={couple}
-          familyInvite={familyInvite}
-          guestGreeting={guestGreeting}
-          namesLeftRef={namesLeftRef}
-          namesRightRef={namesRightRef}
-          showContinuousThread
-        />
-      </div>
+      {/* Desktop Architectural Monograph Side Notes (>= 1024px) */}
+      <aside ref={kiteLeftColRef} className="kite-side-colophon kite-side-left" aria-hidden="true" style={{ willChange: 'opacity' }}>
+        <div className="editorial-kicker" style={{ color: '#b83227' }}>ACT III · SURAT HORIZON</div>
+        <p className="en-display" style={{ fontSize: 22, fontStyle: 'italic', color: '#182538', margin: '8px 0 4px', lineHeight: 1.25 }}>
+          Two paper kites drift apart until the wind braids one common cord.
+        </p>
+        <div style={{ fontSize: 11, color: '#7d5b28', letterSpacing: '0.12em' }}>૨૧°૧૦′N ૭૨°૪૯′E · OLD POL ROOFS</div>
+      </aside>
 
-      {/* LAYER 2 (Foreground Rooftop & Sky): Rises cleanly upward after kites join */}
-      <div
-        ref={rooftopLayerRef}
-        style={{
-          position: 'absolute',
-          inset: 0,
-          zIndex: 6,
-          willChange: 'transform, opacity',
-        }}
-      >
-        <div className="stage-frame-box">
-          <img
-            src={assetUrl('/assets/posters/ch03_poster.webp')}
-            alt="Saffron and forest-teal kites flying over carved historic Surat wooden rooftops"
-            className="scene-poster"
-            style={{ zIndex: 1 }}
-            loading="lazy"
-            decoding="async"
-          />
-          <canvas
-            ref={canvasRef}
-            className="scene-canvas"
-            style={{ zIndex: 2, opacity: hasValidCanvasFrame ? 1 : 0 }}
-            aria-hidden="true"
-          />
-          <div
-            className="edge-feather-light"
-            style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 4 }}
-            aria-hidden="true"
-          />
+      <aside ref={kiteRightColRef} className="kite-side-colophon kite-side-right" aria-hidden="true" style={{ willChange: 'opacity' }}>
+        <div className="editorial-kicker" style={{ color: '#1a4a46' }}>A SINGLE THREAD</div>
+        <p className="gu-ui" style={{ fontSize: 13.5, color: '#5a4e42', margin: '8px 0 4px' }}>
+          બે અગાશીની એક દોરી — જ્યાં પરિવાર અને હૃદય એક સૂત્રમાં પરોવાય છે.
+        </p>
+        <div className="editorial-rule" style={{ justifyContent: 'flex-start', marginTop: 10 }}>
+          <span className="editorial-diamond" />
         </div>
+      </aside>
 
+      {/* Center Continuous 9:16 Cinema & Family Spine */}
+      <div
+        style={{
+          position: 'relative',
+          width: 'min(100%, 540px)',
+          height: '100%',
+          marginInline: 'auto',
+          overflow: 'hidden',
+          borderLeft: '0.5px solid rgba(181, 138, 74, 0.25)',
+          borderRight: '0.5px solid rgba(181, 138, 74, 0.25)',
+        }}
+      >
+        {/* LAYER 1 (Underneath rising roof): Emerging Cotton-Rag Family Card centered along x=50% */}
         <div
-          ref={kiteTitleRef}
-          className="chapter-top-overlay scrim-top-light"
-          style={{ paddingTop: 'max(56px, calc(env(safe-area-inset-top) + 46px))', paddingBottom: 16 }}
+          ref={familyLayerRef}
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            minHeight: '72svh',
+            maxHeight: '88svh',
+            zIndex: 8,
+            opacity: 0,
+            transform: 'translate3d(0, 52%, 0)',
+            willChange: 'transform, opacity',
+          }}
         >
-          <div style={{ fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: '#b83227', fontWeight: 700 }}>
-            Chapter III · સુરતનું આકાશ
-          </div>
-          <h2 className="gu-text" style={{ margin: '2px 0 0', fontSize: 23, color: '#182538', fontWeight: 700 }}>
-            {kiteChapter.headingGu}
-          </h2>
-          <p className="en-display" style={{ margin: '0 auto', maxWidth: 270, fontSize: 14, lineHeight: 1.25, fontStyle: 'italic', color: '#5a4e42' }}>
-            {kiteChapter.sublineEn}
-          </p>
+          <FamilyCardContent
+            couple={couple}
+            familyInvite={familyInvite}
+            guestGreeting={guestGreeting}
+            namesLeftRef={namesLeftRef}
+            namesRightRef={namesRightRef}
+            showContinuousThread
+          />
         </div>
-      </div>
 
-      {/* LAYER 3 (Thread Continuity Bridge): Soft hairline twisted zari-crimson stitch linking photo rope to rising card notch */}
-      <div
-        ref={anchorThreadRef}
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          left: '49.4%',
-          top: '43%',
-          bottom: 0,
-          width: 6,
-          transform: 'translateX(-50%)',
-          zIndex: 7,
-          opacity: 0,
-          pointerEvents: 'none',
-          WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 16%, black 100%)',
-          maskImage: 'linear-gradient(to bottom, transparent 0%, black 16%, black 100%)',
-        }}
-      >
-        <TwistedSilkCord height="100%" />
+        {/* LAYER 2 (Foreground Rooftop & Sky): Rises cleanly upward after kites join */}
+        <div
+          ref={rooftopLayerRef}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 6,
+            willChange: 'transform, opacity',
+          }}
+        >
+          <div className="stage-frame-box">
+            <img
+              src={assetUrl('/assets/posters/ch03_poster.webp')}
+              alt="Saffron and forest-teal kites flying over carved historic Surat wooden rooftops"
+              className="scene-poster"
+              style={{ zIndex: 1 }}
+              loading="lazy"
+              decoding="async"
+            />
+            <canvas
+              ref={canvasRef}
+              className="scene-canvas"
+              style={{ zIndex: 2, opacity: hasValidCanvasFrame ? 1 : 0 }}
+              aria-hidden="true"
+            />
+            <div
+              className="edge-feather-light"
+              style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 4 }}
+              aria-hidden="true"
+            />
+          </div>
+
+          <div
+            ref={kiteTitleRef}
+            className="chapter-top-overlay scrim-top-light"
+            style={{ paddingTop: 'max(58px, calc(env(safe-area-inset-top) + 48px))', paddingBottom: 16 }}
+          >
+            <div className="editorial-kicker" style={{ color: '#b83227' }}>
+              Chapter III · સુરતનું આકાશ
+            </div>
+            <h2 className="gu-text" style={{ margin: '2px 0 0', fontSize: 'clamp(22px, 4.5vw, 27px)', color: '#182538', fontWeight: 700 }}>
+              {kiteChapter.headingGu}
+            </h2>
+            <p className="en-display" style={{ margin: '0 auto', maxWidth: 290, fontSize: 15, lineHeight: 1.25, fontStyle: 'italic', color: '#5a4e42' }}>
+              {kiteChapter.sublineEn}
+            </p>
+          </div>
+        </div>
+
+        {/* LAYER 3 (Thread Continuity Bridge): Soft hairline twisted zari-crimson stitch linking photo rope to rising card notch */}
+        <div
+          ref={anchorThreadRef}
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: '49.4%',
+            top: 0,
+            height: '100%',
+            width: 6,
+            transform: 'translate3d(-50%, 43%, 0)',
+            willChange: 'transform, opacity',
+            zIndex: 7,
+            opacity: 0,
+            pointerEvents: 'none',
+            WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 16%, black 100%)',
+            maskImage: 'linear-gradient(to bottom, transparent 0%, black 16%, black 100%)',
+          }}
+        >
+          <TwistedSilkCord height="100%" />
+        </div>
       </div>
     </section>
   );
@@ -345,17 +383,17 @@ function FamilyCardContent({
       style={{
         position: 'relative',
         width: '100%',
-        height: '100%',
+        minHeight: '100%',
         backgroundColor: '#f7f2e7',
         borderTop: '1px solid rgba(181, 138, 74, 0.72)',
         boxShadow: '0 -18px 44px rgba(24, 37, 56, 0.14)',
-        padding: '0 14px 28px',
+        padding: '0 16px 28px',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'flex-start',
         alignItems: 'center',
         textAlign: 'center',
-        overflow: 'hidden',
+        overflow: 'visible',
       }}
     >
       {/* Top entry thread segment terminating cleanly at brass eyelet ABOVE heading (zero glyph crossing!) */}
@@ -436,10 +474,10 @@ function FamilyCardContent({
           style={{
             position: 'relative',
             display: 'grid',
-            gridTemplateColumns: '1fr 18px 1fr',
+            gridTemplateColumns: '1fr 20px 1fr',
             alignItems: 'start',
             width: '100%',
-            maxWidth: 420,
+            maxWidth: 480,
             marginInline: 'auto',
             paddingBlock: 4,
           }}

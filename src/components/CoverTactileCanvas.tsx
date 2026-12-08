@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 
 interface CoverTactileCanvasProps {
-  /** Current normalized progress of Ch. 01 cover reveal [0..1]; Three.js depth pauses offscreen > 1 */
+  /** Current normalized progress of Ch. 01 cover reveal [0..1]; Three.js pauses offscreen */
   coverProgressRef: React.MutableRefObject<number>;
+  envelopeOpened?: boolean;
   reducedMotion: boolean;
 }
 
@@ -55,8 +56,14 @@ const COVER_LIGHT_FRAGMENT = /* glsl */ `
  * Focused Three.js tactile depth & stationery shimmer layer specifically for the Cover Envelope (#top).
  * Runs only while Ch. 01 is in view, using custom single-pass GLSL with clean static SVG fallback.
  */
-export function CoverTactileCanvas({ coverProgressRef, reducedMotion }: CoverTactileCanvasProps) {
+export function CoverTactileCanvas({
+  coverProgressRef,
+  envelopeOpened = false,
+  reducedMotion,
+}: CoverTactileCanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const openedRef = useRef(envelopeOpened);
+  openedRef.current = envelopeOpened;
   const [webglUnsupported, setWebglUnsupported] = useState(false);
 
   useEffect(() => {
@@ -119,17 +126,21 @@ export function CoverTactileCanvas({ coverProgressRef, reducedMotion }: CoverTac
 
     let raf = 0;
     let paused = document.hidden;
+    let inViewport = true;
     let lastDraw = 0;
 
     const tick = (now: number) => {
-      if (paused) return;
+      if (paused || !inViewport) {
+        raf = 0;
+        return;
+      }
       raf = requestAnimationFrame(tick);
-      if (now - lastDraw < 28) return;
+      if (now - lastDraw < 32) return;
       lastDraw = now;
 
       const cp = coverProgressRef.current;
-      // Fade wax rim glow immediately on untying; keep subtle folio shimmer gently fading off cover
-      const sealFade = 1 - Math.min(1, Math.max(0, (cp - 0.02) / 0.18));
+      // Drop wax rim glow immediately on click or scroll untying; fade sunbeam smoothly past Ch. 01
+      const sealFade = openedRef.current ? 0 : 1 - Math.min(1, Math.max(0, (cp - 0.02) / 0.14));
       const coverAlpha = Math.max(0, 1 - Math.max(0, (cp - 0.65) / 0.35));
       if (coverAlpha <= 0.01) return;
 
@@ -142,15 +153,39 @@ export function CoverTactileCanvas({ coverProgressRef, reducedMotion }: CoverTac
       renderer?.render(scene, camera);
     };
 
-    const onVis = () => {
-      paused = document.hidden;
-      if (!paused) {
+    const resumeRaf = () => {
+      if (!paused && inViewport && !raf) {
         lastDraw = 0;
         raf = requestAnimationFrame(tick);
-      } else {
-        cancelAnimationFrame(raf);
       }
     };
+
+    const onVis = () => {
+      paused = document.hidden;
+      if (paused) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else {
+        resumeRaf();
+      }
+    };
+
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              inViewport = !!entries[0]?.isIntersecting;
+              if (inViewport) {
+                resumeRaf();
+              } else {
+                cancelAnimationFrame(raf);
+                raf = 0;
+              }
+            },
+            { threshold: 0.01 }
+          )
+        : null;
+    io?.observe(container);
 
     const onResize = () => {
       if (!renderer || !container) return;
@@ -162,9 +197,10 @@ export function CoverTactileCanvas({ coverProgressRef, reducedMotion }: CoverTac
 
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('resize', onResize);
-    if (!paused) raf = requestAnimationFrame(tick);
+    resumeRaf();
 
     return () => {
+      io?.disconnect();
       cancelAnimationFrame(raf);
       window.removeEventListener('pointermove', onPointer);
       document.removeEventListener('visibilitychange', onVis);

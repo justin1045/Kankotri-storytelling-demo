@@ -5,8 +5,9 @@ import { useScrollSequence } from '../hooks/useScrollSequence';
 
 gsap.registerPlugin(ScrollTrigger);
 
-interface SequenceStageProps {
+export interface SequenceStageProps {
   id?: string;
+  className?: string;
   seqName: string;
   frameCount: number;
   posterSrc: string;
@@ -19,13 +20,18 @@ interface SequenceStageProps {
   nocturnal?: boolean;
   reducedMotion: boolean;
   pinned?: boolean;
-  /** ScrollTrigger pinned runway length (e.g. '+=135%') */
+  /** ScrollTrigger pinned runway length (e.g. '+=95%') */
   pinRunway?: string;
   /** Progress fraction [0..1] when frame animation completes, leaving remainder steady for reading */
   motionFinishAt?: number;
-  /** Imperative 60fps progress hook — animates refs directly with zero continuous React re-renders */
+  /** Direct ScrollTrigger progress hook — runs on single unified animation clock */
   onScrub?: (displayed: number, raw: number, stageEl: HTMLElement) => void;
-  /** Discrete phase boolean callback (e.g. cover open state, nocturnal flip) */
+  /** Discrete subtle GPU scale drift amplitude across scroll [default 0.04] */
+  scaleDrift?: number;
+  /** Media container wrapper class override for responsive editorial framing */
+  mediaClassName?: string;
+  /** Optional overlays anchored directly inside the media frame (tracks media bounds across breakpoints) */
+  mediaOverlay?: React.ReactNode;
   children?: React.ReactNode;
 }
 
@@ -34,13 +40,13 @@ function clamp01(v: number): number {
 }
 
 /**
- * GSAP ScrollTrigger Pinned Stationery Stage (Phase 2):
- * - Coordinates scrubbing with Lenis/GSAP clock without React scroll-time re-renders
- * - Preserves poster underneath `<canvas>` so viewport resizing (390->360) NEVER shows a blank/black box
- * - Frames photographic assets softly inside paper/indigo feathered edges
+ * Single-Clock GSAP ScrollTrigger Pinned Stage:
+ * - Drives canvas frames & GPU transform breathing in 1:1 sync with Lenis / ScrollTrigger (no double damping).
+ * - Preserves poster beneath <canvas> at all times so viewport resizes NEVER flash black.
  */
 export function SequenceStage({
   id,
+  className = '',
   seqName,
   frameCount,
   posterSrc,
@@ -53,21 +59,20 @@ export function SequenceStage({
   nocturnal = false,
   reducedMotion,
   pinned = true,
-  pinRunway = '+=140%',
-  motionFinishAt = 0.78,
+  pinRunway = '+=95%',
+  motionFinishAt = 0.80,
   onScrub,
+  scaleDrift = 0.04,
+  mediaClassName = 'stage-frame-box',
+  mediaOverlay,
   children,
 }: SequenceStageProps) {
   const stageRef = useRef<HTMLElement | null>(null);
-  const frameBoxRef = useRef<HTMLDivElement | null>(null);
+  const mediaMotionRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const onScrubRef = useRef(onScrub);
   onScrubRef.current = onScrub;
-
-  const targetRawRef = useRef(0);
-  const displayedRef = useRef(0);
-  const activeRef = useRef(eager);
 
   const { setProgress, hasValidCanvasFrame } = useScrollSequence({
     seqName,
@@ -84,33 +89,18 @@ export function SequenceStage({
     const el = stageRef.current;
     if (!el || reducedMotion) return;
 
-    const applyProgress = (displayed: number, raw: number, fastFlick: boolean) => {
-      const frameProg = clamp01(displayed / Math.max(0.25, motionFinishAt));
-      setProgress(frameProg, fastFlick);
-      onScrubRef.current?.(displayed, raw, el);
-    };
+    const applyProgress = (p: number) => {
+      const frameProg = clamp01(p / Math.max(0.25, motionFinishAt));
+      setProgress(frameProg);
 
-    const tick = () => {
-      if (!activeRef.current && Math.abs(targetRawRef.current - displayedRef.current) < 0.001) return;
-      const raw = targetRawRef.current;
-      const cur = displayedRef.current;
-      const delta = raw - cur;
-      const absDelta = Math.abs(delta);
-
-      if (absDelta < 0.0012) {
-        if (cur !== raw) {
-          displayedRef.current = raw;
-          applyProgress(raw, raw, false);
-        }
-        return;
+      // Continuous 60/120fps GPU micro-zoom breathing between keyframes
+      if (mediaMotionRef.current && scaleDrift > 0) {
+        const s = 1 + frameProg * scaleDrift;
+        mediaMotionRef.current.style.transform = `scale3d(${s.toFixed(4)}, ${s.toFixed(4)}, 1)`;
       }
 
-      const next = absDelta > 0.34 ? raw : cur + delta * 0.28;
-      displayedRef.current = next;
-      applyProgress(next, raw, absDelta > 0.025);
+      onScrubRef.current?.(p, p, el);
     };
-
-    gsap.ticker.add(tick);
 
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
@@ -122,25 +112,14 @@ export function SequenceStage({
         anticipatePin: pinned ? 1 : 0,
         invalidateOnRefresh: true,
         scrub: true,
-        onToggle: (self) => {
-          activeRef.current = self.isActive || eager;
-        },
-        onUpdate: (self) => {
-          targetRawRef.current = self.progress;
-        },
-        onRefresh: (self) => {
-          targetRawRef.current = self.progress;
-          displayedRef.current = self.progress;
-          applyProgress(self.progress, self.progress, true);
-        },
+        onUpdate: (self) => applyProgress(self.progress),
+        onRefresh: (self) => applyProgress(self.progress),
       });
     }, stageRef);
 
-    return () => {
-      gsap.ticker.remove(tick);
-      ctx.revert();
-    };
-  }, [eager, motionFinishAt, pinRunway, pinned, reducedMotion, setProgress]);
+    applyProgress(0);
+    return () => ctx.revert();
+  }, [motionFinishAt, pinRunway, pinned, reducedMotion, scaleDrift, setProgress]);
 
   const activePoster = (reducedMotion || showEndPoster) && reducedEndPosterSrc ? reducedEndPosterSrc : posterSrc;
 
@@ -148,38 +127,37 @@ export function SequenceStage({
     <section
       id={id}
       ref={stageRef}
-      className={`pinned-stage ${nocturnal ? 'is-nocturnal' : ''}`}
+      className={`pinned-stage ${nocturnal ? 'is-nocturnal' : ''} ${className}`}
       aria-label={posterAlt}
     >
-      <div ref={frameBoxRef} className="stage-frame-box">
-        {/* Always keep properly framed poster mounted beneath canvas (prevents resize flash/blackout!) */}
-        <img
-          src={activePoster}
-          alt={posterAlt}
-          className="scene-poster"
-          style={{
-            objectPosition: focalPoint,
-            zIndex: 1,
-          }}
-          loading={eager ? 'eager' : 'lazy'}
-          decoding="async"
-        />
-        {!reducedMotion && (
-          <canvas
-            ref={canvasRef}
-            className="scene-canvas"
-            style={{
-              zIndex: 2,
-              opacity: hasValidCanvasFrame && !showEndPoster ? 1 : 0,
-            }}
-            aria-hidden="true"
+      <div className={mediaClassName}>
+        <div ref={mediaMotionRef} style={{ position: 'absolute', inset: 0, willChange: 'transform' }}>
+          <img
+            src={activePoster}
+            alt={posterAlt}
+            className="scene-poster"
+            style={{ objectPosition: focalPoint, zIndex: 1 }}
+            loading={eager ? 'eager' : 'lazy'}
+            decoding="async"
           />
-        )}
+          {!reducedMotion && (
+            <canvas
+              ref={canvasRef}
+              className="scene-canvas"
+              style={{
+                zIndex: 2,
+                opacity: hasValidCanvasFrame && !showEndPoster ? 1 : 0,
+              }}
+              aria-hidden="true"
+            />
+          )}
+        </div>
         <div
           className={nocturnal ? 'edge-feather-indigo' : 'edge-feather-light'}
           style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 4 }}
           aria-hidden="true"
         />
+        {mediaOverlay}
       </div>
       {children}
     </section>

@@ -65,6 +65,7 @@ export function PatolaWipeSection({ reducedMotion }: PatolaWipeSectionProps) {
 
   return (
     <section
+      id="patola-wipe"
       ref={stageRef}
       aria-label="Patan Patola transition between Sangeet and Jaan"
       className={reducedMotion ? 'is-nocturnal' : 'pinned-stage is-nocturnal'}

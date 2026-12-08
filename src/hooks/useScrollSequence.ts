@@ -54,10 +54,6 @@ function removeSeqJobs(seqName: string) {
   }
 }
 
-/**
- * Boost priority of frames closest to the user's current active scroll index
- * so scrubbing/jumping into any chapter paints its active frame immediately.
- */
 function prioritizeActiveSeq(seqName: string, activeIdx: number) {
   let reordered = false;
   for (const job of pendingQueue) {
@@ -82,11 +78,10 @@ function getAssetDimensions(asset: FrameAsset): { w: number; h: number } {
 }
 
 /**
- * Progressive WebP frame loader & sub-frame canvas compositor.
- * Guarantees zero resize blackout: whenever canvas backing width/height resets
- * (e.g. 390px -> 360px rotation), invalidates cache and synchronously repaints
- * the active frame, while never hiding the underlying poster until a real pixel
- * frame has actually painted.
+ * High-Performance Scroll Sequence Engine:
+ * - Pre-decodes ImageBitmaps ahead of viewport (`1800px` lead) with zero GC churn.
+ * - Paints razor-sharp single frames ONLY when the quantized frame index changes (no blurry double-alpha ghosting or redundant draws).
+ * - Guarantees zero resize blackout by synchronously re-blitting on ResizeObserver / orientationchange beneath a persistently visible poster.
  */
 export function useScrollSequence({
   seqName,
@@ -101,16 +96,16 @@ export function useScrollSequence({
   const framesRef = useRef<(FrameAsset | null)[]>([]);
   const loadedFlagsRef = useRef<boolean[]>([]);
   const startedLoadRef = useRef(false);
-  const lastDrawKeyRef = useRef('');
   const lastDrawnIdxRef = useRef(-1);
   const progressRef = useRef(initialProgress);
   const canvasSizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const cancelledRef = useRef(false);
+  const hasValidRef = useRef(false);
   const [hasValidCanvasFrame, setHasValidCanvasFrame] = useState(false);
 
   const drawCover = useCallback(
-    (ctx: CanvasRenderingContext2D, asset: FrameAsset, targetW: number, targetH: number, alpha = 1) => {
+    (ctx: CanvasRenderingContext2D, asset: FrameAsset, targetW: number, targetH: number) => {
       const { w: srcW, h: srcH } = getAssetDimensions(asset);
       if (!srcW || !srcH) return;
       const scale = Math.max(targetW / srcW, targetH / srcH);
@@ -118,7 +113,6 @@ export function useScrollSequence({
       const drawH = srcH * scale;
       const dx = (targetW - drawW) * 0.5;
       const dy = (targetH - drawH) * 0.5;
-      if (ctx.globalAlpha !== alpha) ctx.globalAlpha = alpha;
       ctx.drawImage(asset, dx, dy, drawW, drawH);
     },
     []
@@ -138,56 +132,36 @@ export function useScrollSequence({
     [frameCount]
   );
 
-  const drawBlendedAtProgress = useCallback(
-    (progress: number, fastFlick = false): boolean => {
+  const drawFrameAtProgress = useCallback(
+    (progress: number, forceRedraw = false): boolean => {
       const canvas = canvasRef.current;
       if (!canvas) return false;
       const { w: targetW, h: targetH } = canvasSizeRef.current;
       if (!targetW || !targetH) return false;
 
-      const f = Math.max(0, Math.min(1, progress)) * Math.max(0, frameCount - 1);
-      const i0 = Math.floor(f);
-      const i1 = Math.min(frameCount - 1, i0 + 1);
-      const frac = f - i0;
-
-      const k0 = findNearestLoadedIndex(i0);
+      const targetIdx = Math.round(Math.max(0, Math.min(1, progress)) * Math.max(0, frameCount - 1));
+      const k0 = findNearestLoadedIndex(targetIdx);
       if (k0 < 0) return false;
+      if (!forceRedraw && k0 === lastDrawnIdxRef.current) return true;
 
       const asset0 = framesRef.current[k0];
       if (!asset0) return false;
 
-      const canBlend =
-        !fastFlick &&
-        i1 !== i0 &&
-        frac > 0.06 &&
-        frac < 0.94 &&
-        loadedFlagsRef.current[i1] &&
-        framesRef.current[i1];
-      const drawKey = canBlend ? `${k0}-${i1}-${Math.round(frac * 14)}` : `${k0}`;
-      if (drawKey === lastDrawKeyRef.current) return true;
-
-      // Use alpha: true so even before first bitmap blits, poster underneath stays visible (zero black box)
       const ctx = ctxRef.current || canvas.getContext('2d', { alpha: true });
       if (!ctx) return false;
       ctxRef.current = ctx;
 
-      drawCover(ctx, asset0, targetW, targetH, 1);
-      if (canBlend) {
-        const asset1 = framesRef.current[i1];
-        if (asset1) {
-          drawCover(ctx, asset1, targetW, targetH, frac);
-        }
-      }
-      if (ctx.globalAlpha !== 1) ctx.globalAlpha = 1;
-      lastDrawKeyRef.current = drawKey;
+      drawCover(ctx, asset0, targetW, targetH);
       lastDrawnIdxRef.current = k0;
-      setHasValidCanvasFrame(true);
+      if (!hasValidRef.current) {
+        hasValidRef.current = true;
+        setHasValidCanvasFrame(true);
+      }
       return true;
     },
     [canvasRef, drawCover, findNearestLoadedIndex, frameCount]
   );
 
-  // Sync backing size & IMMEDIATELY redraw on resize/orientationchange (fixes 390->360 black canvas defect!)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !enabled) return;
@@ -195,19 +169,19 @@ export function useScrollSequence({
     const updateSize = () => {
       const cw = canvas.clientWidth || 390;
       const ch = canvas.clientHeight || 693;
-      const scaleToSourceMax = Math.min(1.15, 432 / Math.max(1, cw));
-      const tw = Math.max(320, Math.min(480, Math.round(cw * scaleToSourceMax)));
-      const th = Math.max(568, Math.min(860, Math.round(ch * scaleToSourceMax)));
+      const scaleToSourceMax = Math.min(1.2, 432 / Math.max(1, cw));
+      const tw = Math.max(320, Math.min(540, Math.round(cw * scaleToSourceMax)));
+      const th = Math.max(480, Math.min(900, Math.round(ch * scaleToSourceMax)));
       if (canvas.width !== tw || canvas.height !== th) {
         canvas.width = tw;
         canvas.height = th;
         ctxRef.current = canvas.getContext('2d', { alpha: true });
       }
       canvasSizeRef.current = { w: tw, h: th };
-      lastDrawKeyRef.current = '';
-      // Critical: resizing canvas.width clears pixels immediately — synchronously repaint current progress!
-      const painted = drawBlendedAtProgress(progressRef.current, true);
-      if (!painted) {
+      lastDrawnIdxRef.current = -1;
+      const painted = drawFrameAtProgress(progressRef.current, true);
+      if (!painted && hasValidRef.current) {
+        hasValidRef.current = false;
         setHasValidCanvasFrame(false);
       }
     };
@@ -220,10 +194,10 @@ export function useScrollSequence({
       ro?.disconnect();
       window.removeEventListener('orientationchange', updateSize);
     };
-  }, [canvasRef, drawBlendedAtProgress, enabled]);
+  }, [canvasRef, drawFrameAtProgress, enabled]);
 
   const setProgress = useCallback(
-    (progress: number, fastFlick = false) => {
+    (progress: number, _fastFlick = false) => {
       const clamped = Math.max(0, Math.min(1, progress));
       progressRef.current = clamped;
       if (!enabled) return;
@@ -231,9 +205,9 @@ export function useScrollSequence({
       if (!loadedFlagsRef.current[targetIdx]) {
         prioritizeActiveSeq(seqName, targetIdx);
       }
-      drawBlendedAtProgress(clamped, fastFlick);
+      drawFrameAtProgress(clamped, false);
     },
-    [drawBlendedAtProgress, enabled, frameCount, seqName]
+    [drawFrameAtProgress, enabled, frameCount, seqName]
   );
 
   const enqueueSequenceFrames = useCallback(
@@ -247,10 +221,8 @@ export function useScrollSequence({
       }
 
       const activeIdx = Math.round(progressRef.current * Math.max(0, frameCount - 1));
-      const order: number[] = [];
+      const order: number[] = [activeIdx];
       const stride = Math.max(3, Math.floor(frameCount / 7));
-      // Load closest active frame first, then evenly spaced keyframes, then remaining neighbors
-      order.push(activeIdx);
       for (let i = 0; i < frameCount; i += stride) {
         if (!order.includes(i)) order.push(i);
       }
@@ -301,15 +273,13 @@ export function useScrollSequence({
                 }
                 framesRef.current[frameIdx] = asset;
                 loadedFlagsRef.current[frameIdx] = true;
-                const activeIdx = Math.round(progressRef.current * Math.max(0, frameCount - 1));
+                const curIdx = Math.round(progressRef.current * Math.max(0, frameCount - 1));
                 const prevDist =
                   lastDrawnIdxRef.current >= 0
-                    ? Math.abs(lastDrawnIdxRef.current - activeIdx)
+                    ? Math.abs(lastDrawnIdxRef.current - curIdx)
                     : Number.POSITIVE_INFINITY;
-                const newDist = Math.abs(frameIdx - activeIdx);
-                if (newDist <= prevDist || Math.abs(activeIdx - frameIdx) <= 2 || !lastDrawKeyRef.current) {
-                  lastDrawKeyRef.current = '';
-                  drawBlendedAtProgress(progressRef.current);
+                if (Math.abs(frameIdx - curIdx) < prevDist || frameIdx === curIdx) {
+                  drawFrameAtProgress(progressRef.current, true);
                 }
                 resolve();
               };
@@ -318,7 +288,7 @@ export function useScrollSequence({
         });
       });
     },
-    [drawBlendedAtProgress, enabled, frameCount, seqName]
+    [drawFrameAtProgress, enabled, frameCount, seqName]
   );
 
   const evictOffscreenBitmaps = useCallback(() => {
@@ -354,7 +324,7 @@ export function useScrollSequence({
     const el = containerRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
       startedLoadRef.current = true;
-      enqueueSequenceFrames(100);
+      enqueueSequenceFrames(60);
       return;
     }
 
@@ -364,15 +334,15 @@ export function useScrollSequence({
         if (entry?.isIntersecting) {
           if (!startedLoadRef.current) {
             startedLoadRef.current = true;
-            const distPriority = Math.min(600, Math.round(Math.abs(entry.boundingClientRect.top) / 12));
-            enqueueSequenceFrames(60 + distPriority);
+            const distPriority = Math.min(400, Math.round(Math.abs(entry.boundingClientRect.top) / 14));
+            enqueueSequenceFrames(40 + distPriority);
           } else {
             const targetIdx = Math.round(progressRef.current * Math.max(0, frameCount - 1));
             prioritizeActiveSeq(seqName, targetIdx);
           }
         }
       },
-      { rootMargin: '340px 0px' }
+      { rootMargin: '1800px 0px' }
     );
 
     const farObserver = new IntersectionObserver(
@@ -382,11 +352,10 @@ export function useScrollSequence({
           cancelledRef.current = true;
           removeSeqJobs(seqName);
           lastDrawnIdxRef.current = -1;
-          lastDrawKeyRef.current = '';
           evictOffscreenBitmaps();
         }
       },
-      { rootMargin: '3200px 0px' }
+      { rootMargin: '4800px 0px' }
     );
 
     nearObserver.observe(el);
@@ -401,7 +370,7 @@ export function useScrollSequence({
         if (typeof ImageBitmap !== 'undefined' && asset instanceof ImageBitmap) asset.close();
       }
     };
-  }, [containerRef, eager, enabled, loadFrames, enqueueSequenceFrames, evictOffscreenBitmaps, seqName]);
+  }, [containerRef, eager, enabled, loadFrames, enqueueSequenceFrames, evictOffscreenBitmaps, frameCount, seqName]);
 
   return { setProgress, hasValidCanvasFrame };
 }

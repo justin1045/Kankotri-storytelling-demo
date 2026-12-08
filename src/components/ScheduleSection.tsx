@@ -107,11 +107,12 @@ export function ScheduleSection({ config = weddingData }: ScheduleSectionProps) 
       className="cotton-grain"
       style={{
         position: 'relative',
-        paddingTop: 'max(68px, calc(env(safe-area-inset-top) + 56px))',
-        paddingBottom: 24,
-        paddingInline: 18,
+        paddingTop: 'max(72px, calc(env(safe-area-inset-top) + 60px))',
+        paddingBottom: 28,
+        paddingInline: 'clamp(16px, 4vw, 48px)',
       }}
     >
+      <div style={{ maxWidth: 1020, marginInline: 'auto' }}>
       {/* 1. Immediate Chapter Heading directly above Muhurat Quick Pin */}
       <header style={{ textAlign: 'center', marginBottom: 14 }}>
         <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.2em', color: '#b83227', textTransform: 'uppercase' }}>
@@ -241,7 +242,7 @@ export function ScheduleSection({ config = weddingData }: ScheduleSectionProps) 
       </div>
 
       {/* 4. Heirloom Printed Ceremony Cards (with Kansar thali illustration inside bhojan meal entry) */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="schedule-cards-grid">
         {filtered.map((ev) => (
           <article
             key={ev.id}
@@ -388,6 +389,7 @@ export function ScheduleSection({ config = weddingData }: ScheduleSectionProps) 
           </article>
         ))}
       </div>
+      </div>
     </section>
 
       {/* 5. Dedicated Venues Directory Landmark (#venues) */}
@@ -396,13 +398,14 @@ export function ScheduleSection({ config = weddingData }: ScheduleSectionProps) 
         aria-label="Wedding Venues Directory"
         className="cotton-grain"
         style={{
-          paddingTop: 'max(64px, calc(env(safe-area-inset-top) + 52px))',
-          paddingBottom: 38,
-          paddingInline: 18,
+          paddingTop: 'max(68px, calc(env(safe-area-inset-top) + 56px))',
+          paddingBottom: 42,
+          paddingInline: 'clamp(16px, 4vw, 48px)',
           borderTop: '0.5px solid rgba(181, 138, 74, 0.55)',
           scrollMarginTop: 12,
         }}
       >
+        <div style={{ maxWidth: 1020, marginInline: 'auto' }}>
         <div style={{ textAlign: 'center', marginBottom: 16 }}>
           <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.2em', color: '#1a4a46', textTransform: 'uppercase' }}>
             Venue Directory · સ્થળ માર્ગદર્શિકા
@@ -415,7 +418,7 @@ export function ScheduleSection({ config = weddingData }: ScheduleSectionProps) 
           </p>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="venues-cards-grid">
           {venueGroups.map((v, vIdx) => {
             const copyKey = `venue-${vIdx}`;
             return (
@@ -507,6 +510,7 @@ export function ScheduleSection({ config = weddingData }: ScheduleSectionProps) 
               </div>
             );
           })}
+        </div>
         </div>
       </section>
     </>

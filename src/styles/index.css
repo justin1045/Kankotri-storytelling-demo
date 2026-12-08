@@ -19,6 +19,8 @@
   --font-gu-sans: 'Noto Sans Gujarati', 'Shruti', 'Nirmala UI', sans-serif;
   --font-en-serif: 'Cormorant Garamond', Georgia, serif;
   --font-en-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+  --shell-max: 1240px;
 }
 
 *,
@@ -32,8 +34,17 @@ html {
   color: var(--ink-dark);
   font-family: var(--font-en-sans);
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: 64px;
+  scroll-padding-top: 72px;
   overflow-x: clip;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
 }
 
 html.a-plus-mode {
@@ -47,6 +58,7 @@ body {
   color: var(--ink-dark);
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* Gujarati Matra & Ukar protection — prevents top/bottom diacritic clipping */
@@ -60,47 +72,59 @@ body {
 .gu-ui {
   font-family: var(--font-gu-sans);
   font-size: calc(1em * var(--text-scale));
-  line-height: 1.5;
+  line-height: 1.52;
   padding-block: 0.16em;
 }
 
 .en-display {
   font-family: var(--font-en-serif);
+  letter-spacing: -0.01em;
+}
+
+.editorial-kicker {
+  font-family: var(--font-en-sans);
+  font-size: clamp(9.5px, 1vw, 11px);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
 }
 
 .readable-copy {
-  font-size: calc(13px * var(--text-scale));
-  line-height: 1.56;
+  font-size: calc(14px * var(--text-scale));
+  line-height: 1.62;
 }
 
-/* Subtle cotton-paper fiber grain overlay */
+.tabular-time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle cotton-paper fiber grain overlay (compositor-cheap CSS radial dots) */
 .cotton-grain {
   background-color: var(--cotton-ivory);
-  background-image: radial-gradient(rgba(181, 138, 74, 0.08) 1px, transparent 0),
+  background-image: radial-gradient(rgba(181, 138, 74, 0.085) 1px, transparent 0),
     radial-gradient(rgba(141, 32, 23, 0.035) 1px, transparent 0);
   background-size: 28px 28px, 19px 19px;
   background-position: 0 0, 11px 13px;
 }
 
-/* Phone-width editorial stationery spine centered on desktop */
+/* Responsive Architectural Monograph Spine — Full bleed on mobile, spacious editorial spread on tablet/desktop */
 .kankotri-shell {
   position: relative;
   width: 100%;
-  max-width: 460px;
   margin-inline: auto;
   background: var(--cotton-ivory);
-  box-shadow: 0 32px 100px rgba(17, 27, 43, 0.22);
   overflow-x: clip;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   body {
-    background: radial-gradient(circle at top center, #dfd5be 0%, #cfc3a8 52%, #bfb092 100%);
+    background: linear-gradient(180deg, #eae2cf 0%, #e4d9c3 50%, #ddd0b6 100%);
   }
   .kankotri-shell {
-    max-width: 472px;
-    border-left: 1px solid rgba(181, 138, 74, 0.34);
-    border-right: 1px solid rgba(181, 138, 74, 0.34);
+    max-width: var(--shell-max);
+    border-left: 1px solid rgba(181, 138, 74, 0.32);
+    border-right: 1px solid rgba(181, 138, 74, 0.32);
+    box-shadow: 0 0 0 1px rgba(24, 37, 56, 0.03);
   }
 }
 
@@ -117,9 +141,9 @@ body {
 .editorial-rule::after {
   content: '';
   flex: 1;
-  max-width: 96px;
+  max-width: 120px;
   height: 0.5px;
-  background: linear-gradient(90deg, transparent, rgba(181, 138, 74, 0.8), transparent);
+  background: linear-gradient(90deg, transparent, rgba(181, 138, 74, 0.85), transparent);
 }
 
 .editorial-diamond {
@@ -127,68 +151,79 @@ body {
   height: 6px;
   transform: rotate(45deg);
   background: var(--antique-brass);
-  opacity: 0.85;
+  opacity: 0.9;
 }
 
 .patola-ribbon {
-  height: 10px;
+  height: 11px;
   width: 100%;
   background-image: url('/assets/static/ch07_patola_wipe.webp?v=20261208r2');
-  background-size: 220px auto;
+  background-size: 240px auto;
   background-position: center;
   border-top: 0.5px solid rgba(181, 138, 74, 0.65);
   border-bottom: 0.5px solid rgba(181, 138, 74, 0.65);
 }
 
-/* Minimalist Frosted Header Bar */
+/* Minimalist Frosted Header Bar + Hairline Silk Progress Filament */
 .top-crest-bar {
   position: fixed;
   top: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: min(100%, 472px);
-  z-index: 45;
+  width: min(100%, var(--shell-max));
+  z-index: 48;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: max(8px, env(safe-area-inset-top)) 12px 8px;
-  background: rgba(247, 242, 231, 0.97);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border-bottom: 0.5px solid rgba(181, 138, 74, 0.36);
+  padding: max(9px, env(safe-area-inset-top)) clamp(14px, 3vw, 32px) 9px;
+  background: rgba(247, 242, 231, 0.99);
+  border-bottom: 0.5px solid rgba(181, 138, 74, 0.34);
   color: var(--ink-dark);
-  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
+  transition: color 0.35s ease, background-color 0.35s ease, border-color 0.35s ease;
 }
 
 .top-crest-bar.is-nocturnal {
-  background: rgba(15, 24, 38, 0.9);
-  border-bottom-color: rgba(223, 139, 37, 0.3);
+  background: rgba(15, 24, 38, 0.99);
+  border-bottom-color: rgba(223, 139, 37, 0.32);
   color: var(--cotton-ivory);
 }
 
-/* Adaptive Bottom Navigation Dock (yields seamlessly when competing with focal actions/captions/video controls) */
+.scroll-thread-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, #8d2017, #df8b25, #b58a4a);
+  transform-origin: 0% 50%;
+  transform: scaleX(0);
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* Adaptive Bottom Navigation Dock */
 .bottom-dock {
   position: fixed;
   bottom: max(12px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translate3d(-50%, 0, 0);
-  width: min(calc(100% - 28px), 372px);
-  z-index: 42;
+  width: min(calc(100% - 28px), 420px);
+  z-index: 44;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 4px;
   padding: 5px 6px;
   border-radius: 999px;
-  background: rgba(247, 242, 231, 0.94);
+  background: rgba(247, 242, 231, 0.985);
   border: 0.5px solid rgba(181, 138, 74, 0.65);
-  box-shadow: 0 12px 32px rgba(24, 37, 56, 0.16);
+  box-shadow: 0 10px 26px rgba(24, 37, 56, 0.14);
   transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
 }
 
 .bottom-dock.is-nocturnal {
-  background: rgba(15, 24, 38, 0.92);
+  background: rgba(15, 24, 38, 0.98);
   border-color: rgba(223, 139, 37, 0.45);
   color: #f7f2e7;
 }
@@ -202,6 +237,7 @@ body {
 .dock-item {
   flex: 1;
   min-width: 0;
+  min-height: 44px;
   border: 0;
   background: transparent;
   color: inherit;
@@ -209,33 +245,38 @@ body {
   padding: 6px 8px;
   border-radius: 999px;
   font-family: var(--font-gu-sans);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
   white-space: nowrap;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.22s ease, color 0.22s ease, transform 0.18s ease;
+}
+
+.dock-item:hover {
+  background: rgba(181, 138, 74, 0.14);
 }
 
 .dock-item.is-active {
-  background: #eee3cf;
-  color: #4c3328;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  background: #b83227;
+  color: #fff9ef;
 }
 
 .dock-aplus-btn {
   flex: 0 0 auto;
-  border: 0.5px solid rgba(181, 138, 74, 0.5);
+  min-height: 44px;
+  min-width: 44px;
+  border: 0.5px solid rgba(181, 138, 74, 0.52);
   background: rgba(181, 138, 74, 0.14);
   color: inherit;
   border-radius: 999px;
-  padding: 6px 10px;
-  font-size: 11px;
+  padding: 6px 12px;
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
+  transition: transform 0.18s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
 .dock-aplus-btn.is-active {
@@ -249,30 +290,30 @@ body {
   color: #0f1826;
 }
 
-/* Consistent safe clearance below header for every chapter plate */
+/* Consistent safe clearance below header for every overlay plate */
 .chapter-top-overlay {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   z-index: 8;
-  padding: max(58px, calc(env(safe-area-inset-top) + 46px)) 20px 36px;
+  padding: max(62px, calc(env(safe-area-inset-top) + 52px)) 20px 32px;
   text-align: center;
   pointer-events: none;
 }
 
-/* Interactive Burgundy Wax Seal Hit Control — concentric to Ch. 01 cover stamp (50%, 50.7%) */
+/* Interactive Burgundy Wax Seal Hit Control */
 .wax-seal-btn {
   position: absolute;
   left: 50%;
   top: 50.7%;
-  width: 72px;
-  height: 72px;
-  margin-left: -36px;
-  margin-top: -36px;
+  width: 74px;
+  height: 74px;
+  margin-left: -37px;
+  margin-top: -37px;
   border-radius: 50%;
-  border: 1px solid rgba(247, 232, 198, 0.48);
-  background: radial-gradient(circle at 38% 36%, rgba(255, 224, 178, 0.16), rgba(141, 32, 23, 0.08) 68%, transparent 72%);
+  border: 1px solid rgba(247, 232, 198, 0.52);
+  background: radial-gradient(circle at 38% 36%, rgba(255, 224, 178, 0.2), rgba(141, 32, 23, 0.08) 68%, transparent 72%);
   color: #f7e6c4;
   cursor: pointer;
   z-index: 9;
@@ -283,22 +324,26 @@ body {
   text-shadow: 0 1px 4px rgba(35, 12, 8, 0.72);
   box-shadow: 0 0 0 0 rgba(184, 50, 39, 0.42);
   animation: sealPulse 2.4s ease-in-out infinite;
-  transition: opacity 0.3s ease, transform 0.2s ease;
+  transition: opacity 0.28s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
 }
 
 .wax-seal-btn:hover,
 .wax-seal-btn:focus-visible {
-  transform: scale(1.06);
+  transform: scale(1.07);
   border-color: #ffcf7d;
+}
+
+.wax-seal-btn:active {
+  transform: scale(0.94);
 }
 
 @keyframes sealPulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(184, 50, 39, 0.35), inset 0 0 10px rgba(247, 214, 150, 0.18);
+    box-shadow: 0 0 0 0 rgba(184, 50, 39, 0.34), inset 0 0 10px rgba(247, 214, 150, 0.18);
   }
   50% {
-    box-shadow: 0 0 0 10px rgba(184, 50, 39, 0), inset 0 0 14px rgba(247, 214, 150, 0.32);
+    box-shadow: 0 0 0 12px rgba(184, 50, 39, 0), inset 0 0 14px rgba(247, 214, 150, 0.34);
   }
 }
 
@@ -307,18 +352,23 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
+  min-height: 44px;
   border: 0;
   cursor: pointer;
   font-family: var(--font-gu-sans);
   font-size: calc(12.5px * var(--text-scale));
   font-weight: 600;
   line-height: 1.25;
-  padding: 8px 15px;
+  padding: 9px 17px;
   border-radius: 999px;
-  letter-spacing: 0.01em;
-  transition: transform 0.18s ease, background-color 0.2s ease, border-color 0.2s ease;
+  letter-spacing: 0.015em;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease, box-shadow 0.22s ease;
   text-decoration: none;
+}
+
+.kankotri-btn:hover {
+  transform: translateY(-1px);
 }
 
 .kankotri-btn:active {
@@ -326,20 +376,30 @@ body {
 }
 
 .kankotri-btn-crimson {
-  background: linear-gradient(135deg, #b83227 0%, #962218 100%);
+  background: linear-gradient(135deg, #b83227 0%, #8f1f16 100%);
   color: #fff9ef;
-  box-shadow: 0 6px 20px rgba(141, 32, 23, 0.26), inset 0 1px 0 rgba(255, 236, 204, 0.24);
+  box-shadow: 0 8px 22px rgba(141, 32, 23, 0.28), inset 0 1px 0 rgba(255, 236, 204, 0.24);
+}
+
+.kankotri-btn-crimson:hover {
+  box-shadow: 0 12px 28px rgba(141, 32, 23, 0.36), inset 0 1px 0 rgba(255, 236, 204, 0.32);
 }
 
 .kankotri-btn-brass {
-  background: rgba(247, 242, 231, 0.95);
+  background: rgba(247, 242, 231, 0.96);
   color: #182538;
   border: 1px solid rgba(181, 138, 74, 0.62);
 }
 
-.is-nocturnal .kankotri-btn-brass {
-  background: rgba(24, 37, 56, 0.85);
-  color: #f7f2e7;
+.kankotri-btn-brass:hover {
+  background: #fbf7ec;
+  border-color: rgba(184, 50, 39, 0.45);
+}
+
+.is-nocturnal .kankotri-btn-brass,
+.top-crest-bar.is-nocturnal .kankotri-btn-brass {
+  background: rgba(24, 37, 56, 0.9);
+  color: #ffcf7d;
   border-color: rgba(223, 139, 37, 0.55);
 }
 
@@ -347,18 +407,18 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border-radius: 999px;
   border: 1px solid rgba(181, 138, 74, 0.48);
-  background: rgba(247, 242, 231, 0.88);
+  background: rgba(247, 242, 231, 0.9);
   color: inherit;
   cursor: pointer;
-  transition: transform 0.16s ease, background-color 0.2s ease;
+  transition: transform 0.18s ease, background-color 0.2s ease;
 }
 
 .is-nocturnal .kankotri-icon-btn {
-  background: rgba(24, 37, 56, 0.8);
+  background: rgba(24, 37, 56, 0.82);
   border-color: rgba(223, 139, 37, 0.48);
 }
 
@@ -366,9 +426,8 @@ body {
 .pinned-stage {
   position: relative;
   width: 100%;
-  max-width: 472px;
   height: 100svh;
-  min-height: 560px;
+  min-height: 540px;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -385,6 +444,7 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  will-change: transform;
 }
 
 .scene-canvas,
@@ -397,14 +457,14 @@ body {
   display: block;
 }
 
-/* Feather edges inside stage artwork so chapters melt softly into paper or night */
+/* Feather edges inside stage artwork */
 .edge-feather-light::before,
 .edge-feather-light::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
-  height: 64px;
+  height: 68px;
   pointer-events: none;
 }
 
@@ -424,26 +484,26 @@ body {
   position: absolute;
   left: 0;
   right: 0;
-  height: 76px;
+  height: 80px;
   pointer-events: none;
 }
 
 .edge-feather-indigo::before {
   top: 0;
-  background: linear-gradient(to bottom, #0f1826 0%, rgba(15, 24, 38, 0.65) 45%, rgba(15, 24, 38, 0) 100%);
+  background: linear-gradient(to bottom, #0f1826 0%, rgba(15, 24, 38, 0.68) 45%, rgba(15, 24, 38, 0) 100%);
 }
 
 .edge-feather-indigo::after {
   bottom: 0;
-  background: linear-gradient(to top, #0f1826 0%, rgba(15, 24, 38, 0.72) 45%, rgba(15, 24, 38, 0) 100%);
+  background: linear-gradient(to top, #0f1826 0%, rgba(15, 24, 38, 0.74) 45%, rgba(15, 24, 38, 0) 100%);
 }
 
 /* Soft cinema scrims */
 .scrim-top-light {
   background: linear-gradient(
     to bottom,
-    rgba(247, 242, 231, 0.94) 0%,
-    rgba(247, 242, 231, 0.74) 60%,
+    rgba(247, 242, 231, 0.95) 0%,
+    rgba(247, 242, 231, 0.78) 60%,
     rgba(247, 242, 231, 0) 100%
   );
 }
@@ -452,7 +512,7 @@ body {
   background: linear-gradient(
     to top,
     rgba(239, 233, 219, 0.97) 0%,
-    rgba(239, 233, 219, 0.82) 54%,
+    rgba(239, 233, 219, 0.84) 56%,
     rgba(239, 233, 219, 0) 100%
   );
 }
@@ -460,8 +520,8 @@ body {
 .scrim-top-indigo {
   background: linear-gradient(
     to bottom,
-    rgba(15, 24, 38, 0.94) 0%,
-    rgba(15, 24, 38, 0.74) 64%,
+    rgba(15, 24, 38, 0.95) 0%,
+    rgba(15, 24, 38, 0.76) 64%,
     rgba(15, 24, 38, 0) 100%
   );
 }
@@ -470,9 +530,309 @@ body {
   background: linear-gradient(
     to top,
     rgba(15, 24, 38, 0.96) 0%,
-    rgba(15, 24, 38, 0.78) 56%,
+    rgba(15, 24, 38, 0.8) 58%,
     rgba(15, 24, 38, 0) 100%
   );
+}
+
+/* Responsive Architectural Split Stage for Cover & Invocation on Tablet / Desktop */
+.editorial-split-stage {
+  position: relative;
+  width: 100%;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: stretch;
+  background: var(--cotton-ivory);
+}
+
+@media (min-width: 900px) {
+  .editorial-split-stage {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    min-height: min(92svh, 860px);
+    align-items: center;
+    padding: 82px clamp(24px, 4vw, 56px) 36px;
+    gap: clamp(24px, 4vw, 52px);
+  }
+}
+
+.editorial-media-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+@media (min-width: 900px) {
+  .editorial-media-frame {
+    aspect-ratio: 9 / 14;
+    width: min(100%, 460px);
+    height: min(76svh, 740px);
+    margin-inline: auto;
+    border-radius: 18px;
+    border: 0.5px solid rgba(181, 138, 74, 0.52);
+    box-shadow: 0 24px 64px rgba(24, 37, 56, 0.16);
+  }
+}
+
+/* Portrait Album & Ceremony Responsive Grids */
+.album-gallery-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-width: 980px;
+  margin-inline: auto;
+}
+
+.ceremony-spread-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  width: 100%;
+  height: 100%;
+}
+
+@media (min-width: 900px) {
+  .ceremony-spread-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: center;
+    padding: 74px clamp(28px, 4.5vw, 64px) 78px;
+    gap: clamp(24px, 4vw, 56px);
+  }
+  .ceremony-spread-grid.is-reversed {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+}
+
+.schedule-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.venues-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 768px) {
+  .schedule-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .venues-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+
+/* Desktop Fine-Pointer Luxury Cursor: unobtrusive 6px bindu dot at rest, crisp capsule on controls */
+.editorial-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 95;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  margin-top: -3px;
+  border-radius: 999px;
+  border: 0 solid transparent;
+  background: rgba(184, 50, 39, 0.58);
+  color: #182538;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), height 0.24s cubic-bezier(0.22, 1, 0.36, 1), margin 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, opacity 0.2s ease, border-color 0.2s ease;
+  will-change: transform;
+}
+
+.editorial-cursor.is-labeled {
+  width: 88px;
+  height: 30px;
+  margin-left: -44px;
+  margin-top: -15px;
+  border-width: 1px;
+  background: rgba(247, 242, 231, 0.96);
+  border-color: rgba(181, 138, 74, 0.92);
+  box-shadow: 0 8px 20px rgba(24, 37, 56, 0.16);
+}
+
+/* Desktop Marginalia Colophons alongside Center Rooftop Morph */
+.kite-side-colophon {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .kite-side-colophon {
+    display: block;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: clamp(200px, 21vw, 270px);
+    z-index: 4;
+    pointer-events: none;
+  }
+  .kite-side-left {
+    left: clamp(24px, 3vw, 48px);
+    text-align: left;
+  }
+  .kite-side-right {
+    right: clamp(24px, 3vw, 48px);
+    text-align: left;
+  }
+}
+
+/* Cover & Ceremony Responsive Split Composition (Mobile = full-bleed cinema, Tablet/Desktop = editorial spread) */
+.cover-editorial-pane {
+  display: none;
+}
+
+.cover-mobile-head {
+  display: block;
+}
+
+@media (min-width: 900px) {
+  .cover-stage-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    align-items: center;
+    padding: 74px clamp(28px, 4vw, 56px) 32px;
+    gap: clamp(24px, 4vw, 56px);
+  }
+  .cover-media-pane {
+    position: relative;
+    width: min(100%, 460px);
+    height: min(78svh, 740px);
+    margin-inline: auto;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 0.5px solid rgba(181, 138, 74, 0.5);
+    box-shadow: 0 28px 72px rgba(24, 37, 56, 0.18);
+  }
+  .cover-editorial-pane {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    text-align: left;
+    gap: 14px;
+    z-index: 10;
+  }
+  .cover-mobile-head,
+  .cover-mobile-foot {
+    display: none !important;
+  }
+}
+
+/* Family Album 2-col Magazine Spread on Tablet/Desktop */
+.album-spread-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: center;
+}
+
+@media (min-width: 768px) {
+  .album-spread-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(24px, 4vw, 48px);
+  }
+  .hide-on-desktop-stitch {
+    display: none !important;
+  }
+}
+
+.album-photo-frame img {
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.album-photo-frame:hover img {
+  transform: scale3d(1.03, 1.03, 1);
+}
+
+/* Ceremony Editorial Split Stages (Mobile = full-bleed overlaid cinema; >=900px = side-by-side art + copy) */
+.ceremony-aside-desktop {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .ceremony-stage-responsive {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    align-items: center;
+    padding: 76px clamp(28px, 4vw, 60px) 78px;
+    gap: clamp(24px, 4vw, 56px);
+  }
+  .ceremony-stage-responsive.is-flipped {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  }
+  .ceremony-stage-responsive.is-flipped .ceremony-media-pane {
+    order: 2;
+  }
+  .ceremony-stage-responsive.is-flipped .ceremony-aside-desktop {
+    order: 1;
+  }
+  .ceremony-media-pane {
+    width: min(100%, 460px);
+    height: min(76svh, 740px);
+    margin-inline: auto;
+    border-radius: 18px;
+    border: 0.5px solid rgba(181, 138, 74, 0.45);
+    box-shadow: 0 24px 64px rgba(15, 24, 38, 0.22);
+  }
+  .is-nocturnal .ceremony-media-pane {
+    border-color: rgba(223, 139, 37, 0.38);
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.45);
+  }
+  .ceremony-overlay-mobile {
+    display: none !important;
+  }
+  .ceremony-aside-desktop {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    gap: 12px;
+    z-index: 9;
+  }
+}
+
+/* A+ accessible flow adjustments */
+.portrait-play {
+  position: relative;
+  margin-top: 12px;
+  text-align: center;
+}
+
+.family-letter {
+  min-height: inherit;
+}
+
+.a-plus-mode .family-pair {
+  grid-template-columns: 1fr !important;
+  gap: 12px;
+}
+
+.a-plus-mode .family-pair > div {
+  text-align: center !important;
+  padding: 0 !important;
+}
+
+.a-plus-mode .family-pair > div:nth-child(2) {
+  display: none;
+}
+
+.a-plus-mode .family-letter p.gu-ui {
+  font-size: 18px !important;
+  line-height: 1.6;
 }
 
 button:focus-visible,
@@ -485,10 +845,11 @@ a:focus-visible {
   .pinned-stage {
     height: auto;
     min-height: 0;
-    aspect-ratio: 9 / 16;
   }
-  .wax-seal-btn {
+  .wax-seal-btn,
+  .editorial-cursor {
     animation: none !important;
+    display: none !important;
   }
   *,
   *::before,
@@ -499,42 +860,3 @@ a:focus-visible {
     scroll-behavior: auto !important;
   }
 }
-
-/* The seal is the primary action. The guest can also open from the text below. */
-.cover-text-action {min-height:44px;color:#573a2b;background:#f7f2e7e8;border:1px solid #bfab87;box-shadow:none}
-.wax-seal-btn:active {scale:.94}
-.portrait-play {position:absolute;bottom:14px;left:0;right:0;text-align:center}
-.portrait-play button,.dock-item,.dock-aplus-btn {min-height:44px}
-.family-letter {min-height:inherit}
-.a-plus-mode .family-pair {grid-template-columns:1fr!important;gap:12px}
-.a-plus-mode .family-pair>div {text-align:center!important;padding:0!important}
-.a-plus-mode .family-pair>div:nth-child(2){display:none}
-.a-plus-mode .family-letter p.gu-ui {font-size:18px!important;line-height:1.6}
-/* Keep the artwork and the printed caption in the same pinned sheet. */
-.ceremony-leaves .pinned-stage {
-  display:grid;
-  grid-template-rows:minmax(0,1fr) auto;
-  align-items:stretch;
-  justify-content:stretch;
-  padding-top:50px;
-  background:#f7f2e7;
-  color:#182538;
-}
-.ceremony-caption {
-  position:relative;
-  padding:16px 22px max(72px,calc(env(safe-area-inset-bottom) + 62px));
-  border-top:1px solid #cfbc99;
-}
-.ceremony-caption h2 {font-family:'Noto Serif Gujarati',serif;font-size:calc(23px * var(--text-scale,1));line-height:1.5;margin:3px 0;color:#742f2c}
-.ceremony-caption p {margin:3px 0;color:#544537;font-size:calc(15px * var(--text-scale,1));line-height:1.6}
-.ceremony-caption time {font-variant-numeric:tabular-nums}
-.ceremony-caption a {color:inherit;text-underline-offset:3px}
-.courtyard-caption {display:grid;grid-template-columns:1fr 1fr;gap:14px;border-image:linear-gradient(to right,#813b37,#bfab87,#813b37) 1}
-.courtyard-caption h2 {font-size:calc(18px * var(--text-scale,1))}
-.courtyard-caption>div+div {border-inline-start:1px solid #cfbc99;padding-inline-start:14px}
-@media(prefers-reduced-motion:reduce) {
-  .ceremony-leaves .pinned-stage {height:auto;min-height:0;aspect-ratio:auto;padding-top:0}
-  .ceremony-leaves .stage-frame-box {height:min(64svh,660px)}
-  .ceremony-caption {padding-bottom:30px}
-}
-@media(max-width:370px){.ceremony-caption {padding-inline:16px}}
