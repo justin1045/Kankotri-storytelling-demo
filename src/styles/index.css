@@ -510,13 +510,31 @@ a:focus-visible {
 .a-plus-mode .family-pair>div {text-align:center!important;padding:0!important}
 .a-plus-mode .family-pair>div:nth-child(2){display:none}
 .a-plus-mode .family-letter p.gu-ui {font-size:18px!important;line-height:1.6}
-.welcome-leaf,.ceremony-leaf {margin:0;background:#f7f2e7;color:#182538}
-.welcome-leaf img,.ceremony-leaf img {display:block;width:100%;height:clamp(180px,33svh,300px);object-fit:cover}
-.welcome-leaf img {object-position:center 62%}
-.welcome-leaf>div,.ceremony-caption {padding:20px 22px 26px;border-bottom:1px solid #cfbc99}
-.ceremony-caption h2,.welcome-leaf h2 {font-family:'Noto Serif Gujarati',serif;font-size:calc(23px * var(--text-scale,1));line-height:1.55;margin:4px 0;color:#742f2c}
-.ceremony-caption p,.welcome-leaf p {margin:4px 0;color:#544537;font-size:calc(15px * var(--text-scale,1));line-height:1.65}
-.ceremony-leaf img.ceremony-lining {height:14px;object-fit:cover}
-.ceremony-caption time {font-variant-numeric:tabular-nums;color:#182538}
+/* Keep the artwork and the printed caption in the same pinned sheet. */
+.ceremony-leaves .pinned-stage {
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  align-items:stretch;
+  justify-content:stretch;
+  padding-top:50px;
+  background:#f7f2e7;
+  color:#182538;
+}
+.ceremony-caption {
+  position:relative;
+  padding:16px 22px max(72px,calc(env(safe-area-inset-bottom) + 62px));
+  border-top:1px solid #cfbc99;
+}
+.ceremony-caption h2 {font-family:'Noto Serif Gujarati',serif;font-size:calc(23px * var(--text-scale,1));line-height:1.5;margin:3px 0;color:#742f2c}
+.ceremony-caption p {margin:3px 0;color:#544537;font-size:calc(15px * var(--text-scale,1));line-height:1.6}
+.ceremony-caption time {font-variant-numeric:tabular-nums}
 .ceremony-caption a {color:inherit;text-underline-offset:3px}
-@media(max-width:370px){.ceremony-caption,.welcome-leaf>div {padding-inline:16px}}
+.courtyard-caption {display:grid;grid-template-columns:1fr 1fr;gap:14px;border-image:linear-gradient(to right,#813b37,#bfab87,#813b37) 1}
+.courtyard-caption h2 {font-size:calc(18px * var(--text-scale,1))}
+.courtyard-caption>div+div {border-inline-start:1px solid #cfbc99;padding-inline-start:14px}
+@media(prefers-reduced-motion:reduce) {
+  .ceremony-leaves .pinned-stage {height:auto;min-height:0;aspect-ratio:auto;padding-top:0}
+  .ceremony-leaves .stage-frame-box {height:min(64svh,660px)}
+  .ceremony-caption {padding-bottom:30px}
+}
+@media(max-width:370px){.ceremony-caption {padding-inline:16px}}

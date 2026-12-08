@@ -556,7 +556,7 @@ function GuestInvitationView() {
         {/* CHAPTER 04 Portraits, Tucked ટહુકો Card & Couple Living Reel */}
         <CoupleStoryChapter reducedMotion={reducedMotion} onFilmPlayingChange={setFilmPlaying} />
 
-        <CeremonyLeaves />
+        <CeremonyLeaves reducedMotion={reducedMotion} />
         <ScheduleSection />
 
         <footer id="blessings" className="cotton-grain" style={{ paddingTop: 6, paddingBottom: 98, textAlign: 'center' }}>
